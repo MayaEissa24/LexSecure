@@ -1,0 +1,25 @@
+cat > .gitignore << 'EOF'
+# Virtual environments
+env/
+.venv/
+venv/
+
+# Secrets and keys: NEVER commit these
+.env
+*.key
+*.pem
+secrets/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# macOS and editors
+.DS_Store
+.vscode/
+
+# Generated outputs
+*.log
+output/
+EOF
