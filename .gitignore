@@ -1,0 +1,23 @@
+
+# Python
+env/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Secrets
+.env
+.env.*
+
+# Frontend
+node_modules/
+dist/
+
+# Model weights
+*.pth
+*.pt
+*.ckpt
+*.onnx
+
+# IDE
+.vscode/
