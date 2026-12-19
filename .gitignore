@@ -21,3 +21,7 @@ dist/
 
 # IDE
 .vscode/
+
+
+# GAN dataset (large files, do not commit)
+datasets/gan/COCO/
