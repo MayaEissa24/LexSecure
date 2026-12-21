@@ -25,3 +25,8 @@ dist/
 
 # GAN dataset (large files, do not commit)
 datasets/gan/COCO/
+
+ai_models/gan/checkpoints/
+
+
+!ai_models/gan/export/lexsecure_gan.pt

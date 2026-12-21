@@ -6,7 +6,7 @@ from torch.utils.data import DataLoader, Dataset
 from torchvision import transforms
 
 DATA_DIR = Path("datasets/gan/COCO")
-IMAGE_SIZE = 128
+IMAGE_SIZE = 256
 
 
 def build_transform(train):
