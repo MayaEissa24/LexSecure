@@ -1,1 +1,52 @@
-"""Database connection, using DATABASE_URL from backend/.env. Built in Stage 2."""
+"""Database connection. DATABASE_URL is read from backend/.env."""
+
+from collections.abc import Iterator
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy import Engine, MetaData, create_engine
+from sqlalchemy.orm import DeclarativeBase, Session
+
+ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
+
+
+class Settings(BaseSettings):
+    # hide_input_in_errors keeps passwords out of error messages.
+    model_config = SettingsConfigDict(
+        env_file=ENV_FILE,
+        env_file_encoding="utf-8-sig",
+        extra="ignore",
+        hide_input_in_errors=True,
+    )
+
+    database_url: str
+
+
+class Base(DeclarativeBase):
+    # Fixed constraint names make later migrations predictable.
+    metadata = MetaData(
+        naming_convention={
+            "ix": "ix_%(column_0_label)s",
+            "uq": "uq_%(table_name)s_%(column_0_name)s",
+            "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+            "pk": "pk_%(table_name)s",
+        }
+    )
+
+
+@lru_cache
+def get_engine() -> Engine:
+    # hide_parameters keeps user data out of database error messages.
+    return create_engine(
+        Settings().database_url,
+        pool_pre_ping=True,
+        hide_parameters=True,
+        connect_args={"connect_timeout": 3},
+    )
+
+
+def get_db() -> Iterator[Session]:
+    """Give one database session to a request, then close it."""
+    with Session(get_engine()) as session:
+        yield session
