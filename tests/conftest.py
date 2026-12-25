@@ -3,6 +3,7 @@
 import os
 from pathlib import Path
 
+import bcrypt
 import pytest
 from alembic import command
 from alembic.config import Config
@@ -58,6 +59,13 @@ def clean_state(engine, tmp_path, monkeypatch):
     with engine.begin() as connection:
         connection.execute(text(f"TRUNCATE {tables} RESTART IDENTITY"))
     monkeypatch.setattr(get_settings(), "storage_dir", tmp_path)
+
+
+@pytest.fixture(autouse=True)
+def fast_password_hashing(monkeypatch):
+    """Real bcrypt, but with fewer rounds so the tests are quick. The app is not changed."""
+    salt = bcrypt.gensalt
+    monkeypatch.setattr(bcrypt, "gensalt", lambda: salt(rounds=4))
 
 
 @pytest.fixture

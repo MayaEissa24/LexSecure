@@ -2,7 +2,8 @@
 
 import logging
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
@@ -10,7 +11,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from database.connection import get_engine
-from routes import auth, messages
+from routes import auth, detection, messages, steganography
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -25,6 +26,15 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(messages.router)
+app.include_router(steganography.router)
+app.include_router(detection.router)
+
+
+@app.exception_handler(RequestValidationError)
+def validation_error(request: Request, error: RequestValidationError) -> JSONResponse:
+    """Say what is wrong without repeating the input: it can be a message, key or password."""
+    details = [{"loc": item["loc"], "msg": item["msg"]} for item in error.errors()]
+    return JSONResponse({"detail": details}, status_code=422)
 
 
 @app.get("/")
