@@ -1,6 +1,6 @@
 # LexSecure: Generator / Decoder Interface Contract
 
-**Status:** DRAFT v0.1, proposed by Areej (security/decoder), for review by Maya (GAN).
+**Status:** v0.2, agreed with Maya. Reed-Solomon added; GAN signatures final.
 Items marked **[MAYA]** are for Maya to confirm or change. Nothing here assumes
 a specific GAN architecture.
 
@@ -123,3 +123,12 @@ Until the real GAN is ready, Areej provides a **MOCK** with the same signatures,
 5. Is the decoder a separate network, trained jointly with the Generator?
 6. PyTorch version, checkpoint file names and sizes, CPU speed per image?
 7. Is a fixed cover image used, or arbitrary covers?
+## 12. Final agreement (v0.2)
+
+- Image: 256x256 RGB, PNG only. Capacity 65,536 bits (8,192 bytes).
+- Functions (ai_models/gan/inference.py): `prepare_cover(image)`, `generate_stego_image(cover, payload_bits)`, `extract_bits(stego_image)`, `get_capacity_bits()`, `get_image_size()`.
+- The GAN has built-in bit interleaving. Do not add another.
+- Measured bit errors are about 0.03%, so a Reed-Solomon layer is required: RS(255,207), 24 repairable bytes per block, 32 blocks, 6,624 payload bytes, 6,587 message bytes after 37 bytes of overhead.
+- Frames are padded with random bytes. The receiver decodes block 0, reads the length from the payload header, and decodes only the blocks in use.
+- Every image is verified (extract, repair, compare) before sending. Failed covers are replaced.
+- Verified on real photos: worst block 2 to 4 wrong bytes (limit 24). Synthetic covers fail, so covers are screened.
