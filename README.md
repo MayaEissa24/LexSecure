@@ -59,7 +59,7 @@ The key is never stored in the image, in files or in logs. Sender and receiver s
 
 - **Fixed cover set.** Someone who obtains the original covers could detect that an image was modified. Message confidentiality does not depend on this, because the payload is protected by AES-256-GCM. A production system would use private, larger or user-supplied cover sets.
 - **Cover type matters.** The GAN works on ordinary photographs. Synthetic or unnatural images fail, so covers are screened and every embedding is verified before sending.
-- **Translation step:** TODO (state whether the translation LLM is local or a cloud API). A cloud API would see the decrypted text.
+- **Translation step.** After successful decryption, the message is translated by a local open model that runs on the receiver's machine. The decrypted text is never sent to a third-party service. Translation runs only if AES-GCM authentication succeeded, so a wrong key or modified image never reaches the model. The decrypted text exists in memory on the receiver's device, so protecting that device matters too.
 - Reed-Solomon failures are possible but rare (Maya's test: 0 failures in 150 images); the app retries with another cover.
 
 ## Team
