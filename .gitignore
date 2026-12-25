@@ -1,25 +1,40 @@
-cat > .gitignore << 'EOF'
-# Virtual environments
+# Python
 env/
 .venv/
 venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
 
 # Secrets and keys: NEVER commit these
 .env
+.env.*
+!.env.example
 *.key
 *.pem
 secrets/
 
-# Python
-__pycache__/
-*.pyc
-.pytest_cache/
+# Frontend
+node_modules/
+dist/
 
-# macOS and editors
-.DS_Store
+# Model weights (large files are not committed)
+*.pth
+*.pt
+*.ckpt
+*.onnx
+
+# Exception: the exported GAN model (436 KB) is shared through Git
+!ai_models/gan/export/lexsecure_gan.pt
+
+# IDE and macOS
 .vscode/
+.DS_Store
+
+# GAN dataset (large files, do not commit)
+datasets/gan/COCO/
+ai_models/gan/checkpoints/
 
 # Generated outputs
 *.log
 output/
-EOF
