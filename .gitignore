@@ -38,3 +38,6 @@ ai_models/gan/checkpoints/
 # Generated outputs
 *.log
 output/
+# Real cover photos are private; only the demo set is committed
+assets/covers/
+!assets/covers_demo/
