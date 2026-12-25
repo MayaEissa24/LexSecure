@@ -2,12 +2,17 @@
 # Python
 env/
 .venv/
+venv/
 __pycache__/
 *.py[cod]
 
 # Secrets
 .env
 .env.*
+!backend/.env.example
+
+# Uploaded and generated images
+backend/storage/
 
 # Frontend
 node_modules/
