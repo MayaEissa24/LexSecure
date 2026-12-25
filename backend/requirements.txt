@@ -1,4 +1,4 @@
-# Python 3.11. torch, torchvision, numpy and Pillow are added in Stage 4.
+# Python 3.11.
 fastapi==0.168.4
 uvicorn[standard]==0.58.0
 sqlalchemy==2.1.10
@@ -12,3 +12,11 @@ email-validator==2.4.0
 python-dotenv==1.2.4
 pytest==9.2.0
 httpx==0.29.0
+
+# GAN (CPU version of PyTorch) and temporary error correction
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.16.0+cpu
+torchvision==0.29.2+cpu
+numpy==2.4.6
+Pillow==13.0.0
+reedsolo==1.7.0
