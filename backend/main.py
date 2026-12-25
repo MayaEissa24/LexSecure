@@ -10,6 +10,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from database.connection import get_engine
+from routes import auth, messages
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -21,6 +22,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(auth.router)
+app.include_router(messages.router)
 
 
 @app.get("/")

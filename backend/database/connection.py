@@ -1,14 +1,16 @@
-"""Database connection. DATABASE_URL is read from backend/.env."""
+"""Settings and database connection. Private values are read from backend/.env."""
 
 from collections.abc import Iterator
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import Engine, MetaData, create_engine
 from sqlalchemy.orm import DeclarativeBase, Session
 
-ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+ENV_FILE = BACKEND_DIR / ".env"
 
 
 class Settings(BaseSettings):
@@ -21,6 +23,20 @@ class Settings(BaseSettings):
     )
 
     database_url: str
+    jwt_secret: str = Field(min_length=32)
+    storage_dir: Path = BACKEND_DIR / "storage"
+
+    @field_validator("jwt_secret")
+    @classmethod
+    def reject_placeholder(cls, value: str) -> str:
+        if value.startswith("REPLACE_"):
+            raise ValueError("Set a real JWT_SECRET in backend/.env")
+        return value
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
 
 
 class Base(DeclarativeBase):
@@ -39,7 +55,7 @@ class Base(DeclarativeBase):
 def get_engine() -> Engine:
     # hide_parameters keeps user data out of database error messages.
     return create_engine(
-        Settings().database_url,
+        get_settings().database_url,
         pool_pre_ping=True,
         hide_parameters=True,
         connect_args={"connect_timeout": 3},
