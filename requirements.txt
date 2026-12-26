@@ -1,0 +1,8 @@
+cryptography>=42.0
+pytest>=8.0
+numpy>=1.26
+Pillow>=10.0
+python-dotenv>=1.0
+reedsolo>=1.7
+torch
+torchvision
