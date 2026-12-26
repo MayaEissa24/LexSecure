@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import AfterValidator, BaseModel, Field
+from pydantic import AfterValidator, BaseModel, EmailStr, Field
 
 
 def _check_case_number(value: str | None) -> str | None:
@@ -32,18 +32,24 @@ class InboxItem(BaseModel):
     image_url: str
 
 
+# repr=False keeps messages and keys out of any printed or logged object.
+class EmbedRequest(BaseModel):
+    receiver_email: EmailStr
+    message: str = Field(min_length=1, max_length=20_000, repr=False)
+
+
 class EmbedResponse(BaseModel):
     message_id: int
     receiver_email: str
-    is_mock: bool
+    key: str = Field(repr=False, description="Shown only once. It is not saved.")
+    key_fingerprint: str
 
 
 class ExtractRequest(BaseModel):
     message_id: int = Field(ge=1, le=2**31 - 1)
-    key: str = Field(min_length=1, max_length=128)
+    key: str = Field(min_length=1, max_length=128, repr=False)
 
 
 class ExtractResponse(BaseModel):
     message_id: int
-    message: str
-    is_mock: bool
+    message: str = Field(repr=False)
