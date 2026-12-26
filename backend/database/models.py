@@ -34,6 +34,11 @@ class Communication(CreatedAt, Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     sender_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     receiver_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    # Optional and stored as readable text: no client names or private details.
+    case_number: Mapped[str | None] = mapped_column(String(20))
+    # Empty until the sender approves and sends the prepared image.
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Empty means New. Set when the receiver first opens it with the right key.
     opened_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
@@ -49,6 +54,8 @@ class ImageRecord(CreatedAt, Base):
         ForeignKey("communications.id"), unique=True
     )
     storage_name: Mapped[str] = mapped_column(String(100), unique=True)
+    # File name of the approved photo in assets/covers that was used.
+    cover_name: Mapped[str | None] = mapped_column(String(255))
     sha256: Mapped[str] = mapped_column(String(64))
     width: Mapped[int]
     height: Mapped[int]

@@ -60,7 +60,9 @@ def embed(
             "This image cannot carry the message safely. Please choose another image.",
         )
 
-    communication = Communication(sender_id=user.id, receiver_id=receiver.id)
+    communication = Communication(
+        sender_id=user.id, receiver_id=receiver.id, sent_at=func.now()
+    )
     db.add(communication)
     db.flush()
     width, height = image_service.IMAGE_SIZE

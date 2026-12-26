@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     database_url: str
     jwt_secret: str = Field(min_length=32)
     storage_dir: Path = BACKEND_DIR / "storage"
+    covers_single_use: bool = False  # True: never use the same photo twice
 
     @field_validator("jwt_secret")
     @classmethod

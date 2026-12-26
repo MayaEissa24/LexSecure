@@ -1,8 +1,26 @@
 """Request and response shapes for messages."""
 
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
+
+
+def _check_case_number(value: str | None) -> str | None:
+    value = " ".join((value or "").split())
+    if len(value) > 20 or not all(char.isalnum() or char in " -/." for char in value):
+        raise ValueError("Use at most 20 characters: letters, numbers, spaces and - / . only.")
+    return value or None
+
+
+CaseNumber = Annotated[
+    str | None,
+    AfterValidator(_check_case_number),
+    Field(
+        description="Optional, for example 24-0817. Stored as readable text: "
+        "do not write client names or private details here."
+    ),
+]
 
 
 class InboxItem(BaseModel):
