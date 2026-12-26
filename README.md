@@ -38,6 +38,8 @@ python -m examples.screen_covers
 
 Only approved covers (worst block of 8 wrong bytes or fewer) are used. `assets/covers_demo/` holds a small demo set. Without `assets/covers/`, 17 tests are skipped.
 
+Cover photos come from the COCO val2017 holdout set (Creative Commons, from Flickr). They were never used to train the GAN and are kept out of Git.
+
 ## Demo
 
 ```bash
