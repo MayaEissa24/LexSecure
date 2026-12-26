@@ -3,9 +3,8 @@
 This document is for the whole LexSecure team. It describes what the backend
 accepts and returns, and what each module must provide.
 
-**Status:** the GAN is real. Encryption, detector and SHAP are **mocks**. Error
-correction works but is temporary. The mock encryption does **not** encrypt, so
-use invented messages only.
+**Status:** the GAN, encryption and error correction are real. The detector and
+SHAP are **mocks**. This is a student project: use invented messages only.
 
 ## General rules
 
@@ -18,11 +17,14 @@ use invented messages only.
   not the file name.
 - `is_mock: true` means the result is not real. The frontend must show
   "Demo result".
-- The database and the logs never contain messages or keys.
+- The database and the logs never contain messages or keys. The case number is
+  stored as readable text: do not write client names or private details in it.
+- A message that belongs to someone else gives the same 404 as a message that
+  does not exist.
 
 ### Errors
 
-Errors look like `{"detail": "The key is wrong."}`. When a field is missing or
+Errors look like `{"detail": "Message not found."}`. When a field is missing or
 invalid, `detail` is a list: `[{"loc": ["body", "key"], "msg": "..."}]`.
 
 These can happen on any route that needs them:
@@ -42,98 +44,158 @@ These can happen on any route that needs them:
 | `POST /api/auth/login` | **Form** `username` (the email), `password` | 200 `{access_token, token_type}` | 401 wrong email or password |
 | `GET /api/auth/me` | - | 200 `{id, email, full_name}` | |
 
-## Messages
+## The flow
+
+1. The sender calls `prepare`. The answer has the key, once only.
+2. The sender looks at the image, the original photo, the detector result and SHAP.
+3. The sender calls `send`, or calls `prepare` again to regenerate.
+4. The sender gives the key to the receiver in another safe way, never with the image.
+5. The receiver finds the message in the inbox and calls `extract` with the key.
+
+Before `send`, the receiver sees nothing.
+
+## Sending
+
+### `POST /api/steganography/prepare`
+
+Input: JSON
+
+| Field | Rule |
+|---|---|
+| `receiver_email` | Email of a registered user |
+| `message` | At most 6,587 bytes: about 6,500 English or 3,200 Arabic letters |
+| `case_number` | Optional. At most 20 characters: letters, numbers, spaces and `-` `/` `.` |
+| `replace_message_id` | Optional, to regenerate. The ID of the sender's prepared message to replace |
+
+The backend creates a new key, encrypts the message, hides it in a random
+approved photo and reads it back to check it. It tries up to 5 photos. The
+sender never chooses or uploads a photo.
+
+Output: 201
+
+```json
+{
+  "message_id": 1,
+  "receiver_email": "b@example.com",
+  "case_number": "24-0817",
+  "image_url": "/api/messages/1/image",
+  "original_url": "/api/messages/1/original",
+  "key": "44 characters",
+  "key_fingerprint": "a1b2-c3d4"
+}
+```
+
+- **The key is shown only here.** It is not saved. If it is lost, the sender must
+  prepare the message again. The frontend must not store it.
+- The fingerprint is not secret. Both people can compare it to check that they
+  have the same key.
+- **Regenerate:** send the message again with `replace_message_id`. The new image
+  has a new key and a different photo (if there is another one). The old image is
+  deleted and can never be sent. If regenerating fails, the old image is kept.
+
+| Code | Meaning |
+|---|---|
+| 404 | No user has this email, or the message to replace was not found |
+| 409 | The message to replace was already sent |
+| 422 | The message is empty or too long, or the case number is not valid |
+| 503 | No photo is available, all photos are used, or 5 photos failed |
+
+### `POST /api/messages/{message_id}/send`
+
+Delivers a prepared message. No input.
+
+- Output: 200 `{"message_id": 1, "sent_at": "2026-12-26T18:00:00Z"}`
+- 404 for everyone except the sender
+- 409 `This message was already sent.`
+
+### `GET /api/messages/{message_id}/image`
+
+- Output: 200, the PNG file with the hidden message
+- The sender can always see it. The receiver can see it only after it is sent.
+- 404 for everyone else
+
+### `GET /api/messages/{message_id}/original`
+
+- Output: 200, the photo before the message was hidden, as a 256x256 PNG with the
+  same crop
+- 404 for everyone except the sender, including the receiver
+
+## Receiving
 
 ### `GET /api/messages/inbox`
 
 Output: 200, a list with the newest message first. It contains only messages
-sent to the logged-in user.
+that were sent to the logged-in user.
 
 ```json
 [{
   "id": 1,
   "sender_name": "User A",
   "sender_email": "a@example.com",
-  "sent_at": "2026-12-25T18:00:00Z",
+  "case_number": "24-0817",
+  "sent_at": "2026-12-26T18:00:00Z",
   "opened_at": null,
+  "status": "New",
   "image_url": "/api/messages/1/image"
 }]
 ```
 
-`opened_at` is set the first time the message is read with the right key.
+`status` is `New` or `Opened`. `opened_at` is set the first time the receiver
+opens the message with the right key. A wrong key changes nothing.
 
-### `GET /api/messages/{message_id}/image`
-
-- Output: 200, the PNG file
-- 404 for everyone except the receiver, including the sender
-
-## Steganography
-
-### `POST /api/steganography/embed` (real GAN, mock encryption)
-
-Input: multipart form
-
-| Field | Rule |
-|---|---|
-| `receiver_email` | Email of a registered user |
-| `message` | The approved text. With the mock encryption, at most 3,989 bytes: about 3,900 English or 1,900 Arabic letters |
-| `key` | 8 to 128 characters. It is not saved. The sender must give it to the receiver in another safe way |
-| `image` | PNG or JPEG. It is resized and cropped to 256x256 |
-
-Steps: encrypt, add error correction, hide, save as PNG in memory, extract again,
-compare. The message is saved and sent only if the comparison is exact.
-
-- Output: 201 `{"message_id": 1, "receiver_email": "b@example.com", "is_mock": true}`
-- 404 no user has this email
-- 422 the message is empty or too long
-- 422 `This image cannot carry the message safely. Please choose another image.`
-
-### `POST /api/steganography/extract` (real GAN, mock encryption)
+### `POST /api/steganography/extract`
 
 - Input: JSON `{"message_id": 1, "key": "..."}`
-- Output: 200 `{"message_id": 1, "message": "...", "is_mock": true}`
-- 400 `The key is wrong.`
-- 404 for everyone except the receiver, even with the right key
+- Output: 200 `{"message_id": 1, "message": "..."}`
+- 400 `The key is not valid. Check that you copied it completely.`
+- 400 `Authentication failed: wrong key or corrupted message.` The two cases are
+  not separated on purpose.
+- 404 for everyone except the receiver, and for the receiver before it is sent
 - 422 the stored image is damaged
 
 ## Detection
 
-Input for both: multipart form with `image`, a PNG of exactly 256x256 pixels.
-Uploaded images and results are not saved at the moment.
+Both are mocks. Results are not saved.
 
-| Route | Output |
-|---|---|
-| `POST /api/detection/predict` (mock) | 200 `{"label": "cover" or "stego", "probability": 0.5, "is_mock": true}` |
-| `POST /api/explain/shap` (mock) | 200 `{"explanation": "...", "heatmap": null, "is_mock": true}` |
+| Route | Input | Output |
+|---|---|---|
+| `POST /api/detection/predict/{message_id}` | A prepared message | 200 `{"label": "cover" or "stego", "probability": 0.5, "is_mock": true}` |
+| `POST /api/explain/shap/{message_id}` | A prepared message | 200 `{"explanation": "...", "heatmap": null, "is_mock": true}` |
+| `POST /api/detection/predict` | Multipart form with `image`, a PNG of exactly 256x256 pixels | Same as above |
+| `POST /api/explain/shap` | Multipart form with `image`, a PNG of exactly 256x256 pixels | Same as above |
+
+With a message ID, only the sender can use them (404 for everyone else), and only
+before sending (409 after).
 
 `probability` is between 0 and 1 and says how sure the detector is of `label`.
 `heatmap` will be a PNG picture as base64 text.
 
-## What each module must provide
+## What the backend uses from each module
 
-The backend calls these Python functions in `backend/services/`. When a real
-module arrives, only its service file changes.
-
-| Module | Functions | Status |
+| Module | Used by the backend | Status |
 |---|---|---|
-| GAN | `capacity_bytes() -> int`, `embed(cover_file: bytes, payload: bytes) -> bytes` (PNG), `extract(stego_png: bytes) -> bytes` | Real, `ai_models/gan` v3 |
-| Error correction | `max_data_bytes(frame_size) -> int`, `encode(data, frame_size) -> bytes`, `decode(frame) -> bytes` | Works, temporary |
-| Encryption | `encrypt(message: str, key: str) -> bytes`, `decrypt(data: bytes, key: str) -> str`; raises `WrongKeyError` for a wrong key | Mock |
-| Detector | `predict(image_png: bytes) -> dict` with `label`, `probability`, `is_mock` | Mock |
-| SHAP | `explain(image_png: bytes) -> dict` with `explanation`, `heatmap`, `is_mock` | Mock |
+| Encryption, error correction, GAN connection | `integration/pipeline.py`: `create_key`, `send_secure_message`, `open_secure_message`, `message_limit_bytes`. `integration/gan_adapter.py`: `load_approved_covers` and its error types | Real |
+| GAN | `ai_models/gan/inference.py`: `prepare_cover`, for the original photo | Real, v3 |
+| Detector | `backend/services/detection_service.py`: `predict(image_png: bytes) -> dict` with `label`, `probability`, `is_mock` | Mock |
+| SHAP | `backend/services/detection_service.py`: `explain(image_png: bytes) -> dict` with `explanation`, `heatmap`, `is_mock` | Mock |
 
-The GAN hides exactly 8,192 bytes. The temporary error correction can repair 64
-wrong bytes in every block of 255, which leaves 4,056 bytes for encrypted data.
+Please tell the backend owner before changing any of these.
+
+## Cover photos
+
+- They are in `assets/covers/`, with the list of approved photos in
+  `approved.json`. They are not on GitHub: each computer needs its own copy.
+- `COVERS_SINGLE_USE=true` in `backend/.env` uses each photo only once. When none
+  are left, `prepare` gives 503. The default is `false`, for testing.
+- A photo counts as used when an image is prepared with it. Regenerating frees the
+  old photo, because it was never sent.
 
 ## The team must confirm
 
 | Topic | Question |
 |---|---|
-| GAN and decoder | Who owns them? The GAN commits are by NourMohamed02. Is v3 the final model? |
-| Encryption | Who owns it? Which method, how is the key made from the user's text, and how many extra bytes does it add? |
-| Error correction | Who owns it? Can we keep the temporary version? |
+| GAN | Is v3 the final model? |
 | Detector | Who delivers the trained model file, and when? Was it trained with images from GAN v3? Git ignores `.pt` and `.pth` files unless `.gitignore` has an exception. |
 | SHAP | Who delivers the code, and when? Is a base64 PNG heatmap suitable? |
 | Labels | The classifier says `clean`; the API says `cover`. Is `cover` correct for everyone? |
-| Message size | Is about 3,900 English or 1,900 Arabic letters enough? |
-| Key | How does the sender give the key to the receiver? |
+| Cover photos | Do we have permission to use these photos in the website and the report? |

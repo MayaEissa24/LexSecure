@@ -8,7 +8,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-import numpy as np
 from PIL import Image
 
 from ai_models.gan import inference
@@ -78,28 +77,3 @@ def original_photo(cover_name: str) -> bytes:
     with Image.open(COVER_DIR / cover_name) as photo:
         inference.prepare_cover(photo).save(output, format="PNG")
     return output.getvalue()
-
-
-# Used only by the temporary error correction and its tests. Removed in Part 6.
-
-
-def capacity_bytes() -> int:
-    return inference.get_capacity_bits() // 8
-
-
-def embed(cover_file: bytes, payload: bytes) -> bytes:
-    """Hide the payload in an image and return a 256x256 PNG file."""
-    with Image.open(io.BytesIO(cover_file)) as image:
-        cover = inference.prepare_cover(image)
-    bits = np.unpackbits(np.frombuffer(payload, dtype=np.uint8))
-    stego = inference.generate_stego_image(cover, bits)
-    output = io.BytesIO()
-    stego.save(output, format="PNG")
-    return output.getvalue()
-
-
-def extract(stego_png: bytes) -> bytes:
-    """Read the hidden bytes from a PNG made by embed()."""
-    with Image.open(io.BytesIO(stego_png), formats=["PNG"]) as image:
-        bits = inference.extract_bits(image)
-    return np.packbits(bits).tobytes()
