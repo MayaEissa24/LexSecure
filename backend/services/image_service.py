@@ -1,6 +1,7 @@
 """Checks uploaded images and stores PNG files."""
 
 import io
+import logging
 import uuid
 import warnings
 
@@ -8,6 +9,8 @@ from fastapi import HTTPException, UploadFile, status
 from PIL import Image
 
 from database.connection import get_settings
+
+logger = logging.getLogger("uvicorn.error")
 
 MAX_FILE_BYTES = 5 * 1024 * 1024
 MAX_PIXELS = 25_000_000
@@ -50,4 +53,8 @@ def save_png(png: bytes) -> str:
 
 
 def delete_png(name: str) -> None:
-    (get_settings().storage_dir / name).unlink(missing_ok=True)
+    """Delete the file. If Windows is still using it, continue: nobody can open it any more."""
+    try:
+        (get_settings().storage_dir / name).unlink(missing_ok=True)
+    except OSError as error:
+        logger.warning("An image file could not be deleted: %s", type(error).__name__)

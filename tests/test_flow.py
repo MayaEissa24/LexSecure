@@ -4,6 +4,7 @@ import io
 import json
 import logging
 import tempfile
+import time
 from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 
@@ -15,9 +16,10 @@ from sqlalchemy import text
 from ai_models.gan import inference
 from database.connection import get_settings
 from integration.gan_adapter import extract_payload
-from schemas.messages import EmbedRequest, EmbedResponse, ExtractRequest, ExtractResponse
+from routes import messages
+from schemas.messages import ExtractRequest, ExtractResponse, PrepareRequest, PrepareResponse
 from security.key_management import key_from_string
-from services import encryption_service, gan_service
+from services import detection_service, encryption_service, gan_service
 
 ENGLISH = "Invented message: the hearing moved to Monday.\nPlease bring the blue folder."
 ARABIC = "رسالة تجريبية: تم نقل الجلسة إلى يوم الاثنين. أحضر الملف الأزرق."
@@ -84,9 +86,21 @@ def users(client):
     return SimpleNamespace(**result)
 
 
-def send(client, headers, **changes):
+def prepare(client, headers, **changes):
     data = {"receiver_email": "b@example.com", "message": ENGLISH} | changes
-    return client.post("/api/steganography/embed", json=data, headers=headers)
+    return client.post("/api/steganography/prepare", json=data, headers=headers)
+
+
+def deliver(client, headers, message_id):
+    return client.post(f"/api/messages/{message_id}/send", headers=headers)
+
+
+def send(client, headers, **changes):
+    """Prepare and send. Returns the prepare answer, which has the key."""
+    prepared = prepare(client, headers, **changes)
+    assert prepared.status_code == 201
+    assert deliver(client, headers, prepared.json()["message_id"]).status_code == 200
+    return prepared
 
 
 def read(client, headers, message_id, key):
@@ -120,7 +134,7 @@ def test_right_key_opens_the_exact_message(client, users, photos, message):
     assert answer.headers["cache-control"] == "no-store"
 
 
-def test_a_sends_b_reads_wrong_key_fails_c_is_refused(client, users, photos):
+def test_wrong_key_keeps_it_new_and_right_key_makes_it_opened(client, users, photos):
     sent = send(client, users.a).json()
     message_id, key = sent["message_id"], sent["key"]
 
@@ -136,7 +150,8 @@ def test_a_sends_b_reads_wrong_key_fails_c_is_refused(client, users, photos):
     unfinished = read(client, users.b, message_id, key[:20])
     assert unfinished.status_code == 400
     assert "copied it completely" in unfinished.json()["detail"]
-    assert inbox(client, users.b)[0]["opened_at"] is None
+    item = inbox(client, users.b)[0]
+    assert (item["status"], item["opened_at"]) == ("New", None)
 
     # The third user and the sender are refused even with the right key.
     missing = read(client, users.c, 999, key)
@@ -147,7 +162,154 @@ def test_a_sends_b_reads_wrong_key_fails_c_is_refused(client, users, photos):
     assert inbox(client, users.c) == []
 
     assert read(client, users.b, message_id, key).json()["message"] == ENGLISH
-    assert inbox(client, users.b)[0]["opened_at"] is not None
+    opened = inbox(client, users.b)[0]
+    assert opened["status"] == "Opened" and opened["opened_at"] is not None
+    # Opening it again keeps the first date.
+    read(client, users.b, message_id, key)
+    assert inbox(client, users.b)[0]["opened_at"] == opened["opened_at"]
+
+
+def test_nobody_but_the_sender_sees_a_prepared_message(client, users, photos):
+    prepared = prepare(client, users.a, case_number="24-0817").json()
+    number, key = prepared["message_id"], prepared["key"]
+
+    assert inbox(client, users.b) == []
+    private = [
+        ("get", f"/api/messages/{number}/image"),
+        ("get", f"/api/messages/{number}/original"),
+        ("post", f"/api/messages/{number}/send"),
+        ("post", f"/api/detection/predict/{number}"),
+        ("post", f"/api/explain/shap/{number}"),
+    ]
+    missing = deliver(client, users.b, 999)
+    for person in (users.b, users.c):
+        for method, path in private:
+            answer = client.request(method, path, headers=person)
+            assert (answer.status_code, answer.json()) == (404, missing.json()), path
+        assert read(client, person, number, key).status_code == 404
+        assert prepare(client, person, replace_message_id=number).status_code == 404
+    for method, path in private[:2]:
+        assert client.request(method, path, headers=users.a).status_code == 200
+    assert inbox(client, users.b) == []  # still not sent
+
+    assert deliver(client, users.a, number).status_code == 200
+    item = inbox(client, users.b)[0]
+    assert (item["sender_name"], item["case_number"], item["status"]) == ("User a", "24-0817", "New")
+    assert item["sent_at"] is not None
+    assert inbox(client, users.c) == []
+    # After sending, B gets the image but still not the original photo.
+    for person, image_code in ((users.a, 200), (users.b, 200), (users.c, 404)):
+        assert client.get(private[0][1], headers=person).status_code == image_code
+        original_code = 200 if person is users.a else 404
+        assert client.get(private[1][1], headers=person).status_code == original_code
+
+
+def test_sending_twice_says_already_sent(client, users, photos, monkeypatch):
+    number = prepare(client, users.a).json()["message_id"]
+    original = messages.stored_file
+    # Make sending slower, so that the four requests really overlap.
+    monkeypatch.setattr(messages, "stored_file", lambda image: time.sleep(0.2) or original(image))
+    with ThreadPoolExecutor(4) as pool:  # four clicks at the same moment
+        answers = list(pool.map(lambda _: deliver(client, users.a, number), range(4)))
+    assert sorted(answer.status_code for answer in answers) == [200, 409, 409, 409]
+    sent_at = inbox(client, users.b)[0]["sent_at"]
+    again = deliver(client, users.a, number)
+    assert (again.status_code, again.json()["detail"]) == (409, "This message was already sent.")
+    assert [item["sent_at"] for item in inbox(client, users.b)] == [sent_at]
+
+
+def test_original_photo_is_the_one_used(client, users, photos):
+    photos(only=picture(size=(640, 480), file_format="JPEG"))
+    prepared = prepare(client, users.a).json()
+    original = client.get(prepared["original_url"], headers=users.a)
+    assert original.headers["cache-control"] == "no-store"
+    stego = client.get(prepared["image_url"], headers=users.a)
+    before, after = (Image.open(io.BytesIO(answer.content)) for answer in (original, stego))
+    assert (before.format, before.size) == ("PNG", (256, 256))
+    difference = np.abs(np.asarray(before, dtype=float) - np.asarray(after, dtype=float))
+    assert 0 < difference.mean() < 10  # almost the same picture, but not identical
+
+
+def test_detection_and_shap_on_a_prepared_message(client, users, photos, monkeypatch):
+    checked = []
+    for name in ("predict", "explain"):
+        original = getattr(detection_service, name)
+        monkeypatch.setattr(
+            detection_service,
+            name,
+            lambda png, original=original: checked.append(png) or original(png),
+        )
+    number = prepare(client, users.a).json()["message_id"]
+    paths = [f"/api/detection/predict/{number}", f"/api/explain/shap/{number}"]
+    for path in paths:
+        answer = client.post(path, headers=users.a)
+        assert answer.status_code == 200
+        assert answer.json()["is_mock"] is True
+    assert checked == [saved_files()[0].read_bytes()] * 2  # they get the prepared image itself
+
+    deliver(client, users.a, number)
+    for path in paths:
+        assert client.post(path, headers=users.a).status_code == 409
+        assert client.post(path, headers=users.b).status_code == 404
+
+
+def test_regenerate_replaces_the_old_image(client, engine, users, photos):
+    old = prepare(client, users.a).json()
+    old_file, old_photo = saved_files()[0], used_photos(engine)[0]
+    new = prepare(client, users.a, replace_message_id=old["message_id"]).json()
+
+    assert new["key"] != old["key"] and new["message_id"] != old["message_id"]
+    assert not old_file.exists() and len(saved_files()) == 1
+    assert len(used_photos(engine)) == 1 and used_photos(engine)[0] != old_photo
+
+    # The old one is gone for everyone and can never be sent.
+    assert deliver(client, users.a, old["message_id"]).status_code == 404
+    assert client.get(old["image_url"], headers=users.a).status_code == 404
+    assert prepare(client, users.a, replace_message_id=old["message_id"]).status_code == 404
+
+    deliver(client, users.a, new["message_id"])
+    assert [item["id"] for item in inbox(client, users.b)] == [new["message_id"]]
+    assert read(client, users.b, new["message_id"], old["key"]).status_code == 400
+    assert read(client, users.b, new["message_id"], new["key"]).json()["message"] == ENGLISH
+
+
+def test_regenerate_cannot_touch_a_sent_message(client, users, photos):
+    sent = send(client, users.a).json()
+    answer = prepare(client, users.a, replace_message_id=sent["message_id"])
+    assert (answer.status_code, answer.json()["detail"]) == (409, "This message was already sent.")
+    assert len(saved_files()) == 1
+    assert read(client, users.b, sent["message_id"], sent["key"]).status_code == 200
+
+
+def test_failed_regenerate_keeps_the_old_image(client, users, photos):
+    old = prepare(client, users.a).json()
+    photos(striped=picture("stripes"))
+    assert prepare(client, users.a, replace_message_id=old["message_id"]).status_code == 503
+    assert deliver(client, users.a, old["message_id"]).status_code == 200
+    assert read(client, users.b, old["message_id"], old["key"]).status_code == 200
+
+
+def test_send_and_regenerate_at_the_same_moment(client, users, photos):
+    """Exactly one wins, so an old image is never both sent and replaced."""
+    for _ in range(3):
+        old = prepare(client, users.a).json()["message_id"]
+        with ThreadPoolExecutor(2) as pool:
+            new = pool.submit(prepare, client, users.a, replace_message_id=old)
+            sent = pool.submit(deliver, client, users.a, old)
+        codes = (sent.result().status_code, new.result().status_code)
+        assert codes in ((200, 409), (404, 201))
+
+
+def test_regenerate_with_single_use_photos(client, engine, users, photos, monkeypatch):
+    monkeypatch.setattr(get_settings(), "covers_single_use", True)
+    first = prepare(client, users.a).json()["message_id"]
+    second = prepare(client, users.a, replace_message_id=first).json()["message_id"]
+    # The replaced photo was never sent, so it is free again.
+    third = prepare(client, users.a, replace_message_id=second)
+    assert third.status_code == 201
+    assert prepare(client, users.a).status_code == 201
+    assert sorted(used_photos(engine)) == ["one.png", "two.png"]
+    assert prepare(client, users.a).status_code == 503
 
 
 def test_every_message_gets_a_new_key(client, users, photos):
@@ -194,7 +356,7 @@ def test_bad_photos_are_skipped(client, engine, users, photos, tried, monkeypatc
 
 def test_five_failed_tries_give_a_clear_error(client, engine, users, photos, tried):
     photos(**{f"bad{number}": picture("stripes") for number in range(7)})
-    answer = send(client, users.a)
+    answer = prepare(client, users.a)
     assert answer.status_code == 503
     assert answer.json()["detail"] == "The message could not be hidden safely. Please try again."
     assert len(tried) == len(set(tried)) == 5
@@ -204,7 +366,7 @@ def test_five_failed_tries_give_a_clear_error(client, engine, users, photos, tri
 
 def test_no_photos_gives_a_clear_error(client, users, photos):
     photos()
-    answer = send(client, users.a)
+    answer = prepare(client, users.a)
     assert answer.status_code == 503
     assert "No cover photos are available" in answer.json()["detail"]
 
@@ -218,11 +380,11 @@ def test_single_use_photos(client, engine, users, photos, monkeypatch):
         gan_service.secrets.SystemRandom, "sample", lambda _, found, count: found[:count]
     )
     with ThreadPoolExecutor(3) as pool:
-        answers = list(pool.map(lambda _: send(client, users.a), range(3)))
+        answers = list(pool.map(lambda _: prepare(client, users.a), range(3)))
     assert [answer.status_code for answer in answers] == [201] * 3
     assert sorted(used_photos(engine)) == ["one.png", "three.png", "two.png"]
 
-    refused = send(client, users.a)
+    refused = prepare(client, users.a)
     assert refused.status_code == 503
     assert "All cover photos have been used" in refused.json()["detail"]
     assert len(saved_files()) == 3
@@ -238,10 +400,12 @@ def test_single_use_photos(client, engine, users, photos, monkeypatch):
         ({"message": "   "}, 422),
         ({"message": "x" * 6588}, 422),
         ({"message": "س" * 3294}, 422),
+        ({"case_number": "x" * 21}, 422),
+        ({"replace_message_id": 999}, 404),
     ],
 )
 def test_bad_send_is_refused_and_saves_nothing(client, users, photos, changes, code):
-    assert send(client, users.a, **changes).status_code == code
+    assert prepare(client, users.a, **changes).status_code == code
     assert saved_files() == []
 
 
@@ -270,12 +434,17 @@ def test_detection_and_shap(client, users, path):
 def test_every_route_needs_login(client):
     image = {"image": ("image.png", picture())}
     answers = [
-        send(client, {}),
+        prepare(client, {}),
+        deliver(client, {}, 1),
         read(client, {}, 1, "key"),
+        client.get("/api/messages/1/image"),
+        client.get("/api/messages/1/original"),
+        client.post("/api/detection/predict/1"),
+        client.post("/api/explain/shap/1"),
         client.post("/api/detection/predict", files=image),
         client.post("/api/explain/shap", files=image),
     ]
-    assert [answer.status_code for answer in answers] == [401] * 4
+    assert [answer.status_code for answer in answers] == [401] * 9
 
 
 def readable_forms(message, key):
@@ -300,7 +469,7 @@ def test_message_and_key_cannot_be_read_anywhere(
     assert read(client, users.b, sent["message_id"], key).json()["message"] == message
     too_long_key = read(client, users.b, sent["message_id"], key * 10)
     assert too_long_key.status_code == 422 and key not in too_long_key.text
-    too_long_message = send(client, users.a, message=message * 400)
+    too_long_message = prepare(client, users.a, message=message * 400)
     assert too_long_message.status_code == 422 and message[:20] not in too_long_message.text
 
     # 1. Hidden data: the raw bits and the repaired data, exactly as an attacker gets them.
@@ -320,7 +489,7 @@ def test_message_and_key_cannot_be_read_anywhere(
     assert "a@example.com" in database  # so the check really sees the stored values
     printed = capfd.readouterr()
     logs = caplog.text + printed.out + printed.err
-    assert "/api/steganography/embed" in logs  # so the check really sees the logs
+    assert "/api/steganography/prepare" in logs  # so the check really sees the logs
 
     places = [raw, payload, png, database.encode(), logs.encode()]
     for form in [*readable_forms(message, key), wrong_key.encode()]:
@@ -339,8 +508,16 @@ def test_same_message_looks_different_every_time(client, users, photos):
 
 def test_messages_and_keys_are_not_shown_when_printed():
     objects = [
-        EmbedRequest(receiver_email="b@example.com", message="SECRET"),
-        EmbedResponse(message_id=1, receiver_email="b@example.com", key="SECRET", key_fingerprint="a"),
+        PrepareRequest(receiver_email="b@example.com", message="SECRET"),
+        PrepareResponse(
+            message_id=1,
+            receiver_email="b@example.com",
+            case_number=None,
+            image_url="",
+            original_url="",
+            key="SECRET",
+            key_fingerprint="a",
+        ),
         ExtractRequest(message_id=1, key="SECRET"),
         ExtractResponse(message_id=1, message="SECRET"),
     ]

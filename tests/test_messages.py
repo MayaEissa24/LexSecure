@@ -1,6 +1,7 @@
 from types import SimpleNamespace
 
 import pytest
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from database.connection import get_settings
@@ -28,9 +29,11 @@ def people(engine):
 
 
 def send(engine, sender_id=1, receiver_id=2, save_file=True):
-    """Store a message directly. The real send route comes in Stage 4."""
+    """Store a sent message directly, without the GAN. test_flow.py uses the real routes."""
     with Session(engine) as db:
-        message = Communication(sender_id=sender_id, receiver_id=receiver_id)
+        message = Communication(
+            sender_id=sender_id, receiver_id=receiver_id, sent_at=func.now()
+        )
         db.add(message)
         db.flush()
         name = f"image-{message.id}.png"
@@ -80,15 +83,14 @@ def test_receiver_can_download_using_the_inbox_link(client, engine, people):
     assert answer.content == PNG
 
 
-def test_everyone_else_gets_404(client, engine, people):
+def test_third_user_gets_404(client, engine, people):
     message_id = send(engine)
     missing = client.get("/api/messages/999/image", headers=people.third)
     assert missing.status_code == 404
-    for person in (people.sender, people.third):
-        answer = client.get(f"/api/messages/{message_id}/image", headers=person)
-        assert answer.status_code == 404
-        # Same answer as a message that does not exist, so nothing is revealed.
-        assert answer.json() == missing.json()
+    answer = client.get(f"/api/messages/{message_id}/image", headers=people.third)
+    assert answer.status_code == 404
+    # Same answer as a message that does not exist, so nothing is revealed.
+    assert answer.json() == missing.json()
 
 
 def test_download_needs_login(client, engine, people):

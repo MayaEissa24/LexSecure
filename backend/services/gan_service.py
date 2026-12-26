@@ -51,21 +51,33 @@ def _hide_in(photo: Path, message: str, key: str) -> bytes | None:
     return png if opened.ok and opened.message == message else None
 
 
-def hide_message(message: str, key: str, used_photos: Collection[str] = ()) -> HiddenMessage:
+def hide_message(
+    message: str, key: str, used_photos: Collection[str] = (), avoid: str | None = None
+) -> HiddenMessage:
     """Encrypt and hide the message in a random approved photo.
 
-    Tries up to MAX_TRIES different photos. Raises NoCoverAvailableError,
+    Tries up to MAX_TRIES different photos. The photo named avoid is used only
+    when there is no other. Raises NoCoverAvailableError,
     AllPhotosUsedError or EmbeddingFailedError.
     """
     approved = load_approved_covers(COVER_DIR)
     photos = [photo for photo in approved if photo.name not in used_photos]
     if not photos:
         raise AllPhotosUsedError
+    photos = [photo for photo in photos if photo.name != avoid] or photos
     for photo in secrets.SystemRandom().sample(photos, min(MAX_TRIES, len(photos))):
         png = _hide_in(photo, message, key)
         if png is not None:
             return HiddenMessage(png, photo.name)
     raise EmbeddingFailedError("No photo could carry the message.")
+
+
+def original_photo(cover_name: str) -> bytes:
+    """Return the photo before hiding, with the same 256x256 crop, as a PNG file."""
+    output = io.BytesIO()
+    with Image.open(COVER_DIR / cover_name) as photo:
+        inference.prepare_cover(photo).save(output, format="PNG")
+    return output.getvalue()
 
 
 # Used only by the temporary error correction and its tests. Removed in Part 6.

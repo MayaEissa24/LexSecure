@@ -1,14 +1,15 @@
-"""Hide a message in an image, and read it again."""
+"""Prepare an image with a hidden message, and read it again."""
 
 import hashlib
 
 from fastapi import APIRouter, HTTPException, Response, status
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 
 from database.connection import get_settings
 from database.models import Communication, ImageRecord, User
 from routes.auth import CurrentUser, DbSession
-from schemas.messages import EmbedRequest, EmbedResponse, ExtractRequest, ExtractResponse
+from routes.messages import get_own_message, stored_file
+from schemas.messages import ExtractRequest, ExtractResponse, PrepareRequest, PrepareResponse
 from services import encryption_service, gan_service, image_service
 
 router = APIRouter(prefix="/api/steganography", tags=["steganography"])
@@ -27,9 +28,11 @@ def _used_photos(db: DbSession) -> set[str]:
     return set(db.scalars(names))
 
 
-def _hide(message: str, key: str, used_photos: set[str]) -> gan_service.HiddenMessage:
+def _hide(
+    message: str, key: str, used_photos: set[str], avoid: str | None
+) -> gan_service.HiddenMessage:
     try:
-        return gan_service.hide_message(message, key, used_photos)
+        return gan_service.hide_message(message, key, used_photos, avoid)
     except gan_service.AllPhotosUsedError:
         problem = "All cover photos have been used. Please contact the administrator."
     except gan_service.NoCoverAvailableError:
@@ -39,13 +42,15 @@ def _hide(message: str, key: str, used_photos: set[str]) -> gan_service.HiddenMe
     raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, problem)
 
 
-@router.post("/embed", status_code=status.HTTP_201_CREATED)
-def embed(
-    data: EmbedRequest, user: CurrentUser, db: DbSession, response: Response
-) -> EmbedResponse:
-    """Encrypt the message, hide it in an approved photo, check it, and send it.
+@router.post("/prepare", status_code=status.HTTP_201_CREATED)
+def prepare(
+    data: PrepareRequest, user: CurrentUser, db: DbSession, response: Response
+) -> PrepareResponse:
+    """Encrypt the message, hide it in an approved photo and check it. Nothing is sent yet.
 
     The key is in this answer only. It is not saved and cannot be shown again.
+    To regenerate, prepare again with replace_message_id: the old image is
+    deleted, but only after the new one is ready.
     """
     if not data.message.strip():
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "The message is empty.")
@@ -57,14 +62,21 @@ def embed(
     receiver = db.scalar(select(User).where(User.email == data.receiver_email.lower()))
     if receiver is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No user has this email.")
+    old_message = old_image = old_file = old_photo = None
+    if data.replace_message_id is not None:
+        old_message, old_image = get_own_message(
+            db, user, data.replace_message_id, not_sent=True
+        )
+        old_file, old_photo = old_image.storage_name, old_image.cover_name
 
     key, fingerprint = encryption_service.create_key()
-    hidden = _hide(data.message, key, _used_photos(db))
+    # The old photo was never sent, so it may be used again, but not for this image.
+    hidden = _hide(data.message, key, _used_photos(db) - {old_photo}, avoid=old_photo)
 
-    communication = Communication(
-        sender_id=user.id, receiver_id=receiver.id, sent_at=func.now()
+    message = Communication(
+        sender_id=user.id, receiver_id=receiver.id, case_number=data.case_number
     )
-    db.add(communication)
+    db.add(message)
     db.flush()
     width, height = image_service.IMAGE_SIZE
     name = image_service.save_png(hidden.png)
@@ -72,7 +84,7 @@ def embed(
         db.add(
             ImageRecord(
                 owner_id=user.id,
-                communication_id=communication.id,
+                communication_id=message.id,
                 storage_name=name,
                 cover_name=hidden.cover_name,
                 sha256=hashlib.sha256(hidden.png).hexdigest(),
@@ -81,14 +93,22 @@ def embed(
                 size_bytes=len(hidden.png),
             )
         )
+        if old_message is not None:
+            db.execute(delete(ImageRecord).where(ImageRecord.id == old_image.id))
+            db.execute(delete(Communication).where(Communication.id == old_message.id))
         db.commit()
     except Exception:
         image_service.delete_png(name)
         raise
+    if old_file is not None:
+        image_service.delete_png(old_file)
     response.headers["Cache-Control"] = "no-store"
-    return EmbedResponse(
-        message_id=communication.id,
+    return PrepareResponse(
+        message_id=message.id,
         receiver_email=receiver.email,
+        case_number=message.case_number,
+        image_url=f"/api/messages/{message.id}/image",
+        original_url=f"/api/messages/{message.id}/original",
         key=key,
         key_fingerprint=fingerprint,
     )
@@ -98,17 +118,21 @@ def embed(
 def extract(
     data: ExtractRequest, user: CurrentUser, db: DbSession, response: Response
 ) -> ExtractResponse:
-    """Read a received message. Only the receiver can; everyone else gets 404."""
+    """Read a message after it is sent. Only the receiver can; everyone else gets 404."""
     row = db.execute(
-        select(Communication, ImageRecord.storage_name)
+        select(Communication, ImageRecord)
         .join(ImageRecord, ImageRecord.communication_id == Communication.id)
-        .where(Communication.id == data.message_id, Communication.receiver_id == user.id)
+        .where(
+            Communication.id == data.message_id,
+            Communication.receiver_id == user.id,
+            Communication.sent_at.is_not(None),
+        )
     ).one_or_none()
-    path = get_settings().storage_dir / row.storage_name if row else None
-    if path is None or not path.is_file():
+    if row is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Message not found.")
+    png = stored_file(row.ImageRecord).read_bytes()
 
-    result = encryption_service.open_secure_message(path.read_bytes(), data.key)
+    result = encryption_service.open_secure_message(png, data.key)
     if not result.ok:
         damaged = result.error_code == "invalid_image"
         raise HTTPException(
