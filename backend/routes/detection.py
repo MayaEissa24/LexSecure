@@ -2,7 +2,7 @@
 
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, File, UploadFile
+from fastapi import APIRouter, File, HTTPException, UploadFile, status
 from pydantic import BaseModel, Field
 
 from routes.auth import CurrentUser, DbSession
@@ -15,7 +15,8 @@ router = APIRouter(prefix="/api", tags=["detection"])
 class PredictionResponse(BaseModel):
     label: Literal["cover", "stego"]
     probability: float = Field(ge=0, le=1, description="How sure the detector is of the label")
-    is_mock: bool
+    cover_probability: float = Field(ge=0, le=1)
+    stego_probability: float = Field(ge=0, le=1)
 
 
 class ExplanationResponse(BaseModel):
@@ -28,7 +29,10 @@ class ExplanationResponse(BaseModel):
 def predict(user: CurrentUser, image: Annotated[UploadFile, File()]) -> PredictionResponse:
     """Say whether a 256x256 PNG looks like a cover or a stego image."""
     png = image_service.read_upload(image, ("PNG",), exact_size=True)
-    return PredictionResponse(**detection_service.predict(png))
+    try:
+        return PredictionResponse(**detection_service.predict(png))
+    except detection_service.UnsupportedImageError as error:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from None
 
 
 @router.post("/explain/shap")

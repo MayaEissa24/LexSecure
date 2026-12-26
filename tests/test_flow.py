@@ -242,9 +242,7 @@ def test_detection_and_shap_on_a_prepared_message(client, users, photos, monkeyp
     number = prepare(client, users.a).json()["message_id"]
     paths = [f"/api/detection/predict/{number}", f"/api/explain/shap/{number}"]
     for path in paths:
-        answer = client.post(path, headers=users.a)
-        assert answer.status_code == 200
-        assert answer.json()["is_mock"] is True
+        assert client.post(path, headers=users.a).status_code == 200
     assert checked == [saved_files()[0].read_bytes()] * 2  # they get the prepared image itself
 
     deliver(client, users.a, number)
@@ -418,13 +416,12 @@ def test_damaged_image_gives_a_clear_error(client, users, photos):
 
 
 @pytest.mark.parametrize("path", ["/api/detection/predict", "/api/explain/shap"])
-def test_detection_and_shap(client, users, path):
+def test_detection_and_shap_uploads(client, users, path):
     def post(data):
         return client.post(path, files={"image": ("image.png", data)}, headers=users.a)
 
     good = post(picture())
     assert good.status_code == 200
-    assert good.json()["is_mock"] is True
     assert post(picture(file_format="JPEG")).status_code == 415
     assert post(picture(size=(300, 256))).status_code == 422
     assert post(b"this is not an image").status_code == 415

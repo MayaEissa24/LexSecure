@@ -1,6 +1,8 @@
 """LexSecure FastAPI application."""
 
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -12,10 +14,18 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from database.connection import get_engine
 from routes import auth, detection, messages, steganography
+from services import detection_service
 
 logger = logging.getLogger("uvicorn.error")
 
-app = FastAPI(title="LexSecure API")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    detection_service.load_detector()  # once at the start, so that no user waits for it
+    yield
+
+
+app = FastAPI(title="LexSecure API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
