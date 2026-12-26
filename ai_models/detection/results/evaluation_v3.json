@@ -1,0 +1,58 @@
+{
+  "checkpoint": "ai_models/gan/checkpoints/v3/best.pt",
+  "checkpoint_sha256": "f56baa34ca08518da1323911e9660e0ad668071ab7317c46d9b3b0832b843c2c",
+  "split": "test",
+  "cover_images": 150,
+  "stego_images": 150,
+  "cover_files_sha256": "71ac862fb8cb279ee5577b6ee1e34c69dbc279bd625b4afd45de7e4ee6fcd61d",
+  "stego_files_sha256": "bfa306599aa69543288ee899e2dac432b61360db4e45ab3d2bee5c0d1b4dcb6e",
+  "input_size": [
+    256,
+    256
+  ],
+  "decision_rule": "logit >= 0 -> Cover, otherwise Stego",
+  "positive_class": "Stego",
+  "pair_psnr_min": 33.85281592046814,
+  "pair_psnr_mean": 39.81380404924295,
+  "device": "cpu",
+  "torch_version": "2.16.0+cpu",
+  "sklearn_version": "1.9.1",
+  "accuracy": 0.6266666666666667,
+  "precision_stego": 0.6067415730337079,
+  "recall_stego": 0.72,
+  "f1_stego": 0.6585365853658537,
+  "roc_auc": 0.6477333333333334,
+  "confusion_matrix": {
+    "stego_predicted_stego": 108,
+    "stego_predicted_cover": 42,
+    "cover_predicted_stego": 70,
+    "cover_predicted_cover": 80
+  },
+  "classification_report": {
+    "Stego": {
+      "precision": 0.6067415730337079,
+      "recall": 0.72,
+      "f1-score": 0.6585365853658537,
+      "support": 150.0
+    },
+    "Cover": {
+      "precision": 0.6557377049180327,
+      "recall": 0.5333333333333333,
+      "f1-score": 0.5882352941176471,
+      "support": 150.0
+    },
+    "accuracy": 0.6266666666666667,
+    "macro avg": {
+      "precision": 0.6312396389758703,
+      "recall": 0.6266666666666667,
+      "f1-score": 0.6233859397417504,
+      "support": 300.0
+    },
+    "weighted avg": {
+      "precision": 0.6312396389758703,
+      "recall": 0.6266666666666667,
+      "f1-score": 0.6233859397417503,
+      "support": 300.0
+    }
+  }
+}

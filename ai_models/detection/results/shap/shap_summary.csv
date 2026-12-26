@@ -1,0 +1,7 @@
+image,true_class,predicted_class,cover_probability,base_value,shap_total,positive_total,negative_total,additivity_error
+datasets/gan/COCO/cover_images/000000578500.jpg,Cover,Cover,0.50859,0.476773,0.0308,4.195502,-4.164702,0.00101614
+datasets/gan/COCO/eval_stego_v3/000000578500.png,Stego,Stego,0.49375,0.476773,0.016132,4.056063,-4.039931,0.00084432
+datasets/gan/COCO/cover_images/000000170474.jpg,Cover,Cover,0.505731,0.476773,0.027974,1.755115,-1.727141,0.0009834
+datasets/gan/COCO/eval_stego_v3/000000170474.png,Stego,Cover,0.501289,0.476773,0.023584,1.719113,-1.695529,0.00093186
+datasets/gan/COCO/cover_images/000000476491.jpg,Cover,Cover,0.534108,0.476773,0.056073,9.470804,-9.414731,0.00126205
+datasets/gan/COCO/eval_stego_v3/000000476491.png,Stego,Stego,0.459216,0.476773,-0.018088,8.707563,-8.725651,0.00053119
