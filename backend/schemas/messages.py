@@ -14,15 +14,6 @@ class InboxItem(BaseModel):
     image_url: str
 
 
-class SummarizeRequest(BaseModel):
-    text: str = Field(min_length=1, max_length=20_000)
-
-
-class SummarizeResponse(BaseModel):
-    summary: str
-    is_mock: bool
-
-
 class EmbedResponse(BaseModel):
     message_id: int
     receiver_email: str

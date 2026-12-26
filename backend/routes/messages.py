@@ -1,4 +1,4 @@
-"""Summary, inbox and image download routes."""
+"""Inbox and image download routes."""
 
 from typing import Annotated
 
@@ -9,18 +9,11 @@ from sqlalchemy import select
 from database.connection import get_settings
 from database.models import Communication, ImageRecord, User
 from routes.auth import CurrentUser, DbSession
-from schemas.messages import InboxItem, SummarizeRequest, SummarizeResponse
-from services import llm_service
+from schemas.messages import InboxItem
 
 MAX_ID = 2**31 - 1  # largest id the database column can hold
 
 router = APIRouter(prefix="/api/messages", tags=["messages"])
-
-
-@router.post("/summarize")
-def summarize(data: SummarizeRequest, user: CurrentUser) -> SummarizeResponse:
-    """Return a draft summary. Nothing is saved: the sender must approve it first."""
-    return SummarizeResponse(**llm_service.summarize(data.text))
 
 
 @router.get("/inbox")

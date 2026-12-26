@@ -128,13 +128,6 @@ def test_damaged_image_gives_a_clear_error(client, users):
     assert "damaged" in answer.json()["detail"]
 
 
-def test_summary_is_labelled_as_mock(client, users):
-    answer = client.post("/api/messages/summarize", json={"text": MESSAGE}, headers=users.a)
-    assert answer.status_code == 200
-    assert answer.json()["is_mock"] is True
-    assert answer.json()["summary"].startswith("[Demo result]")
-
-
 @pytest.mark.parametrize("path", ["/api/detection/predict", "/api/explain/shap"])
 def test_detection_and_shap(client, users, path):
     def post(data):
@@ -150,13 +143,12 @@ def test_detection_and_shap(client, users, path):
 def test_every_route_needs_login(client):
     image = {"image": ("image.png", picture())}
     answers = [
-        client.post("/api/messages/summarize", json={"text": "hi"}),
         send(client, {}),
         read(client, {}, 1),
         client.post("/api/detection/predict", files=image),
         client.post("/api/explain/shap", files=image),
     ]
-    assert [answer.status_code for answer in answers] == [401] * 5
+    assert [answer.status_code for answer in answers] == [401] * 4
 
 
 def test_message_and_key_are_not_logged_or_repeated(client, users, caplog):

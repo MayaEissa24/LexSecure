@@ -1,6 +1,6 @@
 """Database tables.
 
-Plaintext messages, summaries and decryption keys are never stored here.
+Plaintext messages and decryption keys are never stored here.
 """
 
 from datetime import datetime

@@ -3,9 +3,9 @@
 This document is for the whole LexSecure team. It describes what the backend
 accepts and returns, and what each module must provide.
 
-**Status:** the GAN is real. Encryption, LLM summary, detector and SHAP are
-**mocks**. Error correction works but is temporary. The mock encryption does
-**not** encrypt, so use invented messages only.
+**Status:** the GAN is real. Encryption, detector and SHAP are **mocks**. Error
+correction works but is temporary. The mock encryption does **not** encrypt, so
+use invented messages only.
 
 ## General rules
 
@@ -18,7 +18,7 @@ accepts and returns, and what each module must provide.
   not the file name.
 - `is_mock: true` means the result is not real. The frontend must show
   "Demo result".
-- The database and the logs never contain messages, summaries or keys.
+- The database and the logs never contain messages or keys.
 
 ### Errors
 
@@ -43,14 +43,6 @@ These can happen on any route that needs them:
 | `GET /api/auth/me` | - | 200 `{id, email, full_name}` | |
 
 ## Messages
-
-### `POST /api/messages/summarize` (mock)
-
-- Input: JSON `{"text": "..."}`, 1 to 20,000 characters
-- Output: 200 `{"summary": "...", "is_mock": true}`
-
-Nothing is saved. The sender must approve or edit the summary, and the frontend
-sends the approved text to `embed`.
 
 ### `GET /api/messages/inbox`
 
@@ -127,7 +119,6 @@ module arrives, only its service file changes.
 | GAN | `capacity_bytes() -> int`, `embed(cover_file: bytes, payload: bytes) -> bytes` (PNG), `extract(stego_png: bytes) -> bytes` | Real, `ai_models/gan` v3 |
 | Error correction | `max_data_bytes(frame_size) -> int`, `encode(data, frame_size) -> bytes`, `decode(frame) -> bytes` | Works, temporary |
 | Encryption | `encrypt(message: str, key: str) -> bytes`, `decrypt(data: bytes, key: str) -> str`; raises `WrongKeyError` for a wrong key | Mock |
-| LLM | `summarize(text: str) -> dict` with `summary`, `is_mock` | Mock |
 | Detector | `predict(image_png: bytes) -> dict` with `label`, `probability`, `is_mock` | Mock |
 | SHAP | `explain(image_png: bytes) -> dict` with `explanation`, `heatmap`, `is_mock` | Mock |
 
@@ -141,7 +132,6 @@ wrong bytes in every block of 255, which leaves 4,056 bytes for encrypted data.
 | GAN and decoder | Who owns them? The GAN commits are by NourMohamed02. Is v3 the final model? |
 | Encryption | Who owns it? Which method, how is the key made from the user's text, and how many extra bytes does it add? |
 | Error correction | Who owns it? Can we keep the temporary version? |
-| LLM | Who owns it? Which model? Does the text leave our computers? |
 | Detector | Who delivers the trained model file, and when? Was it trained with images from GAN v3? Git ignores `.pt` and `.pth` files unless `.gitignore` has an exception. |
 | SHAP | Who delivers the code, and when? Is a base64 PNG heatmap suitable? |
 | Labels | The classifier says `clean`; the API says `cover`. Is `cover` correct for everyone? |
