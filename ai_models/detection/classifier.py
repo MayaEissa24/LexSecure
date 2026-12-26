@@ -63,7 +63,7 @@ def load_discriminator(checkpoint_path=CHECKPOINT_PATH):
 
     epoch = checkpoint.get("epoch", None)
 
-    print(f"Discriminator loaded successfully.")
+    print("Discriminator loaded successfully.")
     print(f"Checkpoint: {checkpoint_path}")
     print(f"Hidden size: {hidden_size}")
     print(f"Training epoch: {epoch}")
@@ -92,14 +92,31 @@ class CoverProbabilityModel(nn.Module):
         return cover_probability
 
 
+def check_images(images):
+    """Reject input that would give an error or a meaningless prediction."""
+    if images.ndim != 4 or images.shape[1] != 3:
+        raise ValueError(
+            "Expected shape (batch, 3, height, width), "
+            f"got {tuple(images.shape)}."
+        )
+
+    if not torch.isfinite(images).all():
+        raise ValueError("Images contain NaN or infinite values.")
+
+    if (images.abs() > 1.001).any():
+        raise ValueError(
+            "Images must be normalized to [-1, 1]. Use preprocess_image()."
+        )
+
+
 def predict(model, images):
+    check_images(images)
     model.eval()
 
     with torch.no_grad():
         logits = model(images)
 
         cover_probability = torch.sigmoid(logits)
-
         stego_probability = 1.0 - cover_probability
 
         predictions = (
@@ -122,9 +139,9 @@ def predict(model, images):
 
 
 def self_test():
-    model, device = load_discriminator()
+    discriminator, device = load_discriminator()
 
-    shap_model = CoverProbabilityModel(model)
+    shap_model = CoverProbabilityModel(discriminator)
 
     dummy_images = torch.randn(
         2, 3, IMAGE_SIZE, IMAGE_SIZE,
@@ -138,7 +155,7 @@ def self_test():
     assert torch.all(probabilities >= 0)
     assert torch.all(probabilities <= 1)
 
-    results = predict(model, dummy_images)
+    results = predict(discriminator, dummy_images)
 
     print("\nSelf-test passed!")
     print("Output shape:", tuple(probabilities.shape))
@@ -147,4 +164,3 @@ def self_test():
 
 if __name__ == "__main__":
     self_test()
-
