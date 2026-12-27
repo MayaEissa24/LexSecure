@@ -8,9 +8,9 @@ website shows Stego in red and Cover in blue (the team's own plots do the opposi
 import base64
 import io
 import json
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
-from threading import Lock
 
 import numpy as np
 import shap
@@ -38,8 +38,9 @@ NOTE = (
 )
 
 _explainer = None
-# One image at a time: each one needs about 1.6 GB of memory for a second.
-_lock = Lock()
+# All SHAP work runs in this one thread, so one image at a time. Each image needs
+# about 1.6 GB, and every other thread that runs SHAP would keep its own memory.
+_worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="shap")
 
 
 class ReferencePhotosError(Exception):
@@ -101,7 +102,7 @@ def _create_explainer() -> Explainer:
 
 
 def _get_explainer() -> Explainer:
-    """Call this only while holding the lock."""
+    """Call this only in the worker thread."""
     global _explainer
     if _explainer is None:
         _explainer = _create_explainer()
@@ -110,22 +111,24 @@ def _get_explainer() -> Explainer:
 
 def load_explainer() -> None:
     """Prepare SHAP once, when the server starts."""
-    with _lock:
-        _get_explainer()
+    _worker.submit(_get_explainer).result()
 
 
 def calculate(image_png: bytes) -> ShapResult:
     """Run SHAP and check that its values add up to the detector's result."""
     image = detection_service.prepare_image(image_png)
-    with _lock:
-        explainer = _get_explainer()
-        image = image.to(explainer.device)
-        try:
-            values = explain_image(explainer.shap_explainer, image)
-        except (AssertionError, RuntimeError, MemoryError):
-            raise ExplanationError("SHAP could not explain this image.") from None
-        with torch.no_grad():
-            cover_probability = explainer.model(image).item()
+    return _worker.submit(_calculate, image).result()
+
+
+def _calculate(image: torch.Tensor) -> ShapResult:
+    explainer = _get_explainer()
+    image = image.to(explainer.device)
+    try:
+        values = explain_image(explainer.shap_explainer, image)
+    except (AssertionError, RuntimeError, MemoryError):
+        raise ExplanationError("SHAP could not explain this image.") from None
+    with torch.no_grad():
+        cover_probability = explainer.model(image).item()
     total = float(values.sum(dtype=np.float64))
     if abs(explainer.base_value + total - cover_probability) > TOLERANCE:
         raise ExplanationError("The SHAP values do not add up to the detector's result.")

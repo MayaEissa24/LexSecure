@@ -3,6 +3,7 @@
 import base64
 import io
 import json
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -80,12 +81,13 @@ def test_default_folder_has_ten_approved_photos(monkeypatch):
 
 def test_two_requests_at_once_wait_for_each_other(reference_photos, monkeypatch):
     working, most = [], []
-    loads = []
+    loads, threads = [], set()
     original, original_load = shap_service.explain_image, classifier.load_discriminator
 
     def watched(*args):
         working.append(1)
         most.append(len(working))
+        threads.add(threading.current_thread().name)
         time.sleep(0.1)
         try:
             return original(*args)
@@ -103,6 +105,7 @@ def test_two_requests_at_once_wait_for_each_other(reference_photos, monkeypatch)
         during = [detection_service.predict(picture())["cover_probability"] for _ in range(20)]
         results = [answer.result() for answer in answers]
     assert max(most) == 1 and len(most) == 4
+    assert len(threads) == 1  # more threads would each keep over 1 GB of memory
     assert len(loads) <= 2  # SHAP's own copy, and the detector if it was not loaded yet
     assert during == pytest.approx([during[0]] * 20)
     assert np.allclose(results[0].values, results[2].values, atol=1e-6)

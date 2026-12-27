@@ -3,8 +3,8 @@
 This document is for the whole LexSecure team. It describes what the backend
 accepts and returns, and what each module must provide.
 
-**Status:** the GAN, encryption and error correction are real. The detector and
-SHAP are **mocks**. This is a student project: use invented messages only.
+**Status:** every module is real: GAN, encryption, error correction, detector and
+SHAP. This is a student project: use invented messages only.
 
 ## General rules
 
@@ -15,8 +15,6 @@ SHAP are **mocks**. This is a student project: use invented messages only.
   resize them: this destroys the hidden data.
 - Uploads: at most 5 MB and 25 million pixels. The real file content is checked,
   not the file name.
-- `is_mock: true` means the result is not real. The frontend must show
-  "Demo result".
 - The database and the logs never contain messages or keys. The case number is
   stored as readable text: do not write client names or private details in it.
 - A message that belongs to someone else gives the same 404 as a message that
@@ -153,22 +151,82 @@ opens the message with the right key. A wrong key changes nothing.
 - 404 for everyone except the receiver, and for the receiver before it is sent
 - 422 the stored image is damaged
 
-## Detection
+## Detection and SHAP
 
-Both are mocks. Results are not saved.
+Results are not saved.
 
-| Route | Input | Output |
-|---|---|---|
-| `POST /api/detection/predict/{message_id}` | A prepared message | 200 `{"label": "cover" or "stego", "probability": 0.5, "is_mock": true}` |
-| `POST /api/explain/shap/{message_id}` | A prepared message | 200 `{"explanation": "...", "heatmap": null, "is_mock": true}` |
-| `POST /api/detection/predict` | Multipart form with `image`, a PNG of exactly 256x256 pixels | Same as above |
-| `POST /api/explain/shap` | Multipart form with `image`, a PNG of exactly 256x256 pixels | Same as above |
+| Route | Input |
+|---|---|
+| `POST /api/detection/predict/{message_id}` | A prepared message |
+| `POST /api/explain/shap/{message_id}` | A prepared message |
+| `POST /api/detection/predict` | Multipart form with `image`, an 8-bit PNG of exactly 256x256 pixels |
+| `POST /api/explain/shap` | Multipart form with `image`, an 8-bit PNG of exactly 256x256 pixels |
 
 With a message ID, only the sender can use them (404 for everyone else), and only
-before sending (409 after).
+before sending (409 after). A `stego` result never blocks sending: the sender can
+regenerate or send anyway.
 
-`probability` is between 0 and 1 and says how sure the detector is of `label`.
-`heatmap` will be a PNG picture as base64 text.
+### Detector result
+
+```json
+{
+  "label": "stego",
+  "probability": 0.55,
+  "cover_probability": 0.45,
+  "stego_probability": 0.55
+}
+```
+
+`probability` belongs to `label`. The two others are for the two bars.
+
+**How good is it?** The detector is only a little better than guessing (50%), and
+most results are close to 50%. The website must not make a result look certain.
+
+| Test | Accuracy | Stego images caught | Normal photos called stego |
+|---|---|---|---|
+| Team test: 150 photos, with and without a message | 63% | 72% | 47% |
+| Our 39 approved photos, with and without a message | 65% | 72% | 41% |
+
+### SHAP result
+
+```json
+{
+  "label": "stego",
+  "explanation": "The detector leaned towards Stego, and the middle right area pushed most in that direction.",
+  "note": "SHAP explains the detector's decision. It does not prove that the decision is right.",
+  "regions": [
+    {"name": "Middle right", "pushes_towards": "stego", "share": 0.23},
+    {"name": "Middle left", "pushes_towards": "stego", "share": 0.19},
+    {"name": "Upper left", "pushes_towards": "stego", "share": 0.14}
+  ],
+  "heatmap": "base64 text of a 256x256 PNG"
+}
+```
+
+- **Heatmap:** the image in grey, with **red = towards Stego** and **blue = towards
+  Cover**. The team's own SHAP plots use the opposite colours.
+- Strong colours show which areas mattered most in this image. They do not mean
+  that the detector is sure, so show the percentages next to the heatmap.
+- **Regions:** the 3 most important of 9 places, strongest first: Upper left, Upper
+  centre, Upper right, Middle left, Centre, Middle right, Lower left, Lower centre
+  and Lower right. `share` is the region's part of the influence of all 9.
+- Always show `note`.
+- SHAP explains one image at a time. On Hana's laptop, each image takes about 1
+  second, and requests wait for each other. The whole server needs about 0.7 GB of
+  memory, and up to about 2.3 GB while SHAP works. Show a loading state.
+- 503 the reference photos are missing, or SHAP could not explain the image. The
+  message can still be sent.
+
+### SHAP reference photos
+
+SHAP compares each image with 10 normal photos, always the same ones.
+
+- Now: the first 10 approved photos in `assets/covers`, by name. This is temporary.
+  The app can also hide messages in these photos, so SHAP can be less reliable for
+  them.
+- Later: the 10 training photos from Nour. Put exactly 10 photos in a folder that is
+  not on GitHub, set `SHAP_REFERENCE_DIR` in `backend/.env`, and restart the server.
+  A relative path starts at the project folder.
 
 ## What the backend uses from each module
 
@@ -176,8 +234,8 @@ before sending (409 after).
 |---|---|---|
 | Encryption, error correction, GAN connection | `integration/pipeline.py`: `create_key`, `send_secure_message`, `open_secure_message`, `message_limit_bytes`. `integration/gan_adapter.py`: `load_approved_covers` and its error types | Real |
 | GAN | `ai_models/gan/inference.py`: `prepare_cover`, for the original photo | Real, v3 |
-| Detector | `backend/services/detection_service.py`: `predict(image_png: bytes) -> dict` with `label`, `probability`, `is_mock` | Mock |
-| SHAP | `backend/services/detection_service.py`: `explain(image_png: bytes) -> dict` with `explanation`, `heatmap`, `is_mock` | Mock |
+| Detector | `ai_models/detection/preprocessing.py`: `preprocess_image`. `ai_models/detection/classifier.py`: `load_discriminator`, `predict`, `CoverProbabilityModel`, `CHECKPOINT_PATH` | Real, uses the discriminator of GAN v3 |
+| SHAP | `ai_models/detection/explain_shap.py`: `explain_image`, `TOLERANCE` | Real |
 
 Please tell the backend owner before changing any of these.
 
@@ -195,7 +253,5 @@ Please tell the backend owner before changing any of these.
 | Topic | Question |
 |---|---|
 | GAN | Is v3 the final model? |
-| Detector | Who delivers the trained model file, and when? Was it trained with images from GAN v3? Git ignores `.pt` and `.pth` files unless `.gitignore` has an exception. |
-| SHAP | Who delivers the code, and when? Is a base64 PNG heatmap suitable? |
-| Labels | The classifier says `clean`; the API says `cover`. Is `cover` correct for everyone? |
-| Cover photos | Do we have permission to use these photos in the website and the report? |
+| SHAP | Can Nour send the 10 training photos that SHAP should compare with? |
+| Cover photos | They are from COCO val2017 (Creative Commons, from Flickr). Which photos need credit to the photographer in the website and the report? |
