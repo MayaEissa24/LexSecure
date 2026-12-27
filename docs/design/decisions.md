@@ -4,14 +4,15 @@ These are Hana's decisions for the LexSecure website. The pictures in this folde
 show the layout. Where a picture and this file are different, this file is right.
 What the backend accepts and returns is in `docs/api_contracts.md`.
 
-## Status on 27 December 2026
+## Status on 28 December 2026
 
 | Part | Status |
 |---|---|
 | 1. Start page, login and register | Works, with the new look |
 | 2. Receiver pages | Work: Inbox (R1), enter key (R2), message (R3), authentication error (R4), damaged image |
 | 3. Sender pages | Work: compose and review (S1), encrypt and embed (S2), verify (S3), message sent |
-| 4. Final check | Not started |
+| 4. Final check | Done on 27 December 2026: all tests passed, in Chrome only |
+| 5. README | Written, with the setup steps tested in a fresh copy |
 
 ## Rules
 
