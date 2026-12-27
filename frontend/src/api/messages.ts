@@ -1,4 +1,4 @@
-import { request } from './client'
+import { ApiError, request } from './client'
 
 export type InboxMessage = {
   id: number
@@ -14,6 +14,35 @@ export type InboxMessage = {
 /** The messages sent to the logged-in user, newest first. */
 export function getInbox(): Promise<InboxMessage[]> {
   return request('/api/messages/inbox')
+}
+
+export type PreparedImage = {
+  message_id: number
+  image_url: string
+  original_url: string
+  /** The backend gives the key only once. Never save or log it. */
+  key: string
+}
+
+export type NewMessage = { receiver_email: string; case_number: string; message: string }
+
+/** Encrypt and hide a message. Nothing is sent to the receiver yet.
+ *  With `replaceId`, the old image is deleted and its key stops working. */
+export async function prepareImage(message: NewMessage, replaceId?: number): Promise<PreparedImage> {
+  const prepare = (replace_message_id?: number) =>
+    request<PreparedImage>('/api/steganography/prepare', {
+      method: 'POST',
+      json: { ...message, replace_message_id },
+      timeoutSeconds: 60, // the backend tries up to 5 photos
+    })
+  try {
+    return await prepare(replaceId)
+  } catch (error) {
+    // The old image is already gone, for example because an answer got lost.
+    const gone = error instanceof ApiError && error.status === 404 && error.detail === 'Message not found.'
+    if (replaceId === undefined || !gone) throw error
+    return prepare()
+  }
 }
 
 /** Read the hidden message with the secret key. Nothing is saved: the caller has the only copy. */
@@ -41,12 +70,12 @@ export function getImage(path: string): Promise<string> {
   return image
 }
 
-export function forgetImages(): void {
-  for (const image of images.values()) {
-    image.then(
+export function forgetImages(paths: Iterable<string> = [...images.keys()]): void {
+  for (const path of paths) {
+    images.get(path)?.then(
       (address) => URL.revokeObjectURL(address),
       () => {},
     )
+    images.delete(path)
   }
-  images.clear()
 }

@@ -4,7 +4,7 @@ import { ApiError } from '../api/client'
 
 export type FormErrors = { form?: string; email?: string; fullName?: string; password?: string }
 
-const TEXT = {
+export const TEXT = {
   email: 'Enter a valid email address, for example name@example.com.',
   fullName: 'Enter your full name, at most 100 characters.',
   shortPassword: 'Use at least 8 characters.',
@@ -13,6 +13,10 @@ const TEXT = {
 }
 
 const MAX_PASSWORD_BYTES = 72 // the same limit as the backend
+
+export function isEmail(text: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text.trim())
+}
 
 export function checkLogin(email: string, password: string): FormErrors {
   const errors: FormErrors = {}
@@ -25,7 +29,7 @@ export function checkRegister(fullName: string, email: string, password: string)
   const errors: FormErrors = {}
   const nameLength = [...fullName.trim()].length
   if (nameLength < 1 || nameLength > 100) errors.fullName = TEXT.fullName
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) errors.email = TEXT.email
+  if (!isEmail(email)) errors.email = TEXT.email
   if ([...password].length < 8) errors.password = TEXT.shortPassword
   else if (new TextEncoder().encode(password).length > MAX_PASSWORD_BYTES)
     errors.password = TEXT.longPassword

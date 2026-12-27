@@ -5,16 +5,18 @@ type Props = {
   label: string
   value: string
   onChange: (value: string) => void
-  icon: LucideIcon
+  icon?: LucideIcon
   /** A password field also gets an eye button that shows the text. */
   type?: 'text' | 'email' | 'password'
   autoComplete?: string
   hint?: string
   error?: string
+  /** Always visible, also when there is an error. */
+  warning?: string
 }
 
 export function TextField(props: Props) {
-  const { label, value, onChange, icon: Icon, type = 'text', autoComplete, hint, error } = props
+  const { label, value, onChange, icon: Icon, type = 'text', autoComplete, hint, error, warning } = props
   const id = useId()
   const [visible, setVisible] = useState(false)
   const eyeLabel = `${visible ? 'Hide' : 'Show'} ${label.toLowerCase()}`
@@ -22,7 +24,7 @@ export function TextField(props: Props) {
     <div className="field">
       <label htmlFor={id}>{label}</label>
       <div className="field-box">
-        <Icon className="field-icon" size={16} aria-hidden="true" />
+        {Icon && <Icon className="field-icon" size={16} aria-hidden="true" />}
         <input
           id={id}
           type={visible ? 'text' : type}
@@ -30,7 +32,7 @@ export function TextField(props: Props) {
           onChange={(event) => onChange(event.target.value)}
           autoComplete={autoComplete}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error || hint ? `${id}-help` : undefined}
+          aria-describedby={error || hint || warning ? `${id}-help ${id}-warning` : undefined}
         />
         {type === 'password' && (
           <button
@@ -54,6 +56,11 @@ export function TextField(props: Props) {
             {hint}
           </span>
         )
+      )}
+      {warning && (
+        <span id={`${id}-warning`} className="notice notice-warning field-warning">
+          {warning}
+        </span>
       )}
     </div>
   )

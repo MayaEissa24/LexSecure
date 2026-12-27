@@ -4,9 +4,8 @@ import { X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { CaseNumber } from './CaseNumber'
+import { CopyButton } from './CopyButton'
 import { MessageText } from './MessageText'
-
-const COPIED_TIME = 3000 // milliseconds
 
 export function BackToInbox() {
   return (
@@ -31,23 +30,7 @@ function ResultCard({ children }: { children: ReactNode }) {
 }
 
 export function RecoveredMessage({ text, caseNumber }: { text: string; caseNumber: string | null }) {
-  const [copy, setCopy] = useState<'copied' | 'failed' | null>(null)
-
-  useEffect(() => {
-    if (copy !== 'copied') return
-    const timer = setTimeout(() => setCopy(null), COPIED_TIME)
-    return () => clearTimeout(timer)
-  }, [copy])
-
-  async function copyText() {
-    try {
-      await navigator.clipboard.writeText(text)
-      setCopy('copied')
-    } catch {
-      setCopy('failed')
-    }
-  }
-
+  const [copyFailed, setCopyFailed] = useState(false)
   return (
     <ResultCard>
       <div className="result-top">
@@ -66,16 +49,18 @@ export function RecoveredMessage({ text, caseNumber }: { text: string; caseNumbe
         </p>
         <MessageText text={text} />
       </div>
-      {copy === 'failed' && (
+      {copyFailed && (
         <p className="field-error" role="alert">
           The message could not be copied. Select the text and copy it.
         </p>
       )}
       <div className="card-buttons">
         <BackToInbox />
-        <button className="button button-white" type="button" onClick={copyText}>
-          <span aria-live="polite">{copy === 'copied' ? 'Copied' : 'Copy message'}</span>
-        </button>
+        <CopyButton
+          label="Copy message"
+          getText={() => text}
+          onResult={(copied) => setCopyFailed(!copied)}
+        />
       </div>
     </ResultCard>
   )

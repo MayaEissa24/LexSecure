@@ -10,7 +10,7 @@ What the backend accepts and returns is in `docs/api_contracts.md`.
 |---|---|
 | 1. Start page, login and register | Works, with the new look |
 | 2. Receiver pages | Work: Inbox (R1), enter key (R2), message (R3), authentication error (R4), damaged image |
-| 3. Sender pages | Not started |
+| 3. Sender pages | Compose and review (S1) and encrypt and embed (S2) work. Next: verify (S3) and message sent |
 | 4. Final check | Not started |
 
 ## Rules
@@ -130,6 +130,32 @@ The other greys stay as in the pictures. All text must be easy to read on its ba
 - **Damaged image:** the received image, one red box, "Ask the sender to send the message again." and
   "Back to inbox". The three checks are hidden.
 - **Phone:** the key or the result comes first, and the image is below it.
+
+## New message (S1 and S2)
+
+- **Addresses:** `/new` (S1), `/new/image` (S2) and `/new/verify` (S3, only a simple page for now).
+- **Draft in memory:** the text, the image address and the key are only in `frontend/src/draft.ts`, not
+  in React's state. They stay when the sender looks at the Inbox, and are emptied at log out, at an
+  expired login and at a refresh.
+- **S1 subtitle:** "The receiver sees nothing until you send." The picture says that nothing leaves the
+  device, but the server encrypts the message.
+- **Case number warning:** "Do not write client names here. The case number is not encrypted."
+- **Space used:** "Space used: 412 of 6,587 bytes", with a purple bar that becomes red.
+- **Review:** the label is "Review required" (yellow) or "Reviewed" (green). Changing the message empties
+  the review box: "Click "Review" to see your message here." Changing the email or case number does not.
+- **Errors on S1:** "Write a message first.", "Enter the receiver's email.", "Review your message first."
+  and the backend's texts. Each one is next to its field.
+- **Message field:** no form history and no spell check, because both can save the text or send it to
+  another server.
+- **Back from S2:** if nothing was changed, "Approve and continue" shows the same image and key. After any
+  change it makes a new image and a new key, and the old image can't be opened any more.
+- **New key:** S2 says "This is a new key. The old key no longer works." and the key is hidden again. If
+  Regenerate fails, the old image and key stay.
+- **Key label:** "Secret key (share it outside this app)", not "out of band" as in the picture.
+- **Hidden key:** the page contains only dots until "Show key". If copying fails, the key is shown with
+  "The key could not be copied. Select the key and copy it."
+- **Payload:** the encrypted size, which is the message plus 37 bytes. The capacity is 6,624 bytes. Both
+  numbers are in `frontend/src/config.ts` and must be the same as in `security/`.
 
 ## Answers to the 10 questions
 

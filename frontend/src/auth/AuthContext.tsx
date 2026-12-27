@@ -3,6 +3,7 @@ import * as authApi from '../api/auth'
 import type { User } from '../api/auth'
 import { setLoginExpiredHandler, setToken } from '../api/client'
 import { forgetImages } from '../api/messages'
+import { forgetDraft } from '../draft'
 import { loginWarning, tokenEndsAt } from './session'
 
 /** Why the login page is shown. */
@@ -42,6 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     function end(why: LoginReason) {
       setToken(null)
       forgetImages()
+      forgetDraft()
       sessionStorage.removeItem(MARKER)
       setWarning(null)
       setReason(why)
