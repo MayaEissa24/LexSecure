@@ -40,7 +40,7 @@ export function explainPrepareError(error: unknown): MessageErrors {
     const { status, detail } = error
     if (status === 404) return { email: 'No user has this email.' }
     if (typeof detail === 'string' && status === 422) return { message: detail }
-    if (typeof detail === 'string' && status === 503 && detail) return { form: detail }
+    if (typeof detail === 'string' && (status === 409 || status === 503) && detail) return { form: detail }
     if (Array.isArray(detail)) {
       const errors: MessageErrors = {}
       for (const { loc } of detail) {

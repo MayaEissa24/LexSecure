@@ -48,7 +48,7 @@ export function NewMessagePage() {
               Type or paste the confidential message. The receiver sees nothing until you send.
             </p>
           </div>
-          <fieldset className="compose-fields" disabled={draft.busy}>
+          <fieldset className="compose-fields" disabled={draft.busy !== null}>
             <div className="compose-row">
               <TextField
                 label="Receiver's email"
@@ -100,8 +100,8 @@ export function NewMessagePage() {
             </div>
           </div>
           {draft.errors.form && <Notice kind="error">{draft.errors.form}</Notice>}
-          <button className="button" type="button" onClick={approve} disabled={draft.busy}>
-            {draft.busy ? 'Creating your image...' : 'Approve and continue'}
+          <button className="button" type="button" onClick={approve} disabled={draft.busy !== null}>
+            {draft.busy === 'image' ? 'Creating your image...' : 'Approve and continue'}
           </button>
         </section>
       </div>

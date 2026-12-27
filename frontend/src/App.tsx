@@ -8,6 +8,7 @@ import { InboxPage } from './pages/InboxPage'
 import { LoginPage } from './pages/LoginPage'
 import { NewMessagePage } from './pages/NewMessagePage'
 import { RegisterPage } from './pages/RegisterPage'
+import { SentPage } from './pages/SentPage'
 import { StartPage } from './pages/StartPage'
 import { VerifyPage } from './pages/VerifyPage'
 
@@ -42,6 +43,7 @@ export function App() {
           <Route path="/new" element={<NewMessagePage />} />
           <Route path="/new/image" element={<EncryptPage />} />
           <Route path="/new/verify" element={<VerifyPage />} />
+          <Route path="/new/sent" element={<SentPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

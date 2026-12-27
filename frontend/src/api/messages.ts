@@ -18,6 +18,8 @@ export function getInbox(): Promise<InboxMessage[]> {
 
 export type PreparedImage = {
   message_id: number
+  receiver_email: string
+  case_number: string | null
   image_url: string
   original_url: string
   /** The backend gives the key only once. Never save or log it. */
@@ -42,6 +44,17 @@ export async function prepareImage(message: NewMessage, replaceId?: number): Pro
     const gone = error instanceof ApiError && error.status === 404 && error.detail === 'Message not found.'
     if (replaceId === undefined || !gone) throw error
     return prepare()
+  }
+}
+
+/** Deliver the image to the receiver. Returns the time, or null if an earlier try
+ *  already delivered it and only its answer got lost. */
+export async function sendImage(id: number): Promise<string | null> {
+  try {
+    return (await request<{ sent_at: string }>(`/api/messages/${id}/send`, { method: 'POST' })).sent_at
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 409) return null
+    throw error
   }
 }
 

@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react'
 import { Navigate, useNavigate } from 'react-router'
-import { MessageImage } from '../components/MessageImage'
+import { Fact } from '../components/Fact'
 import { Notice } from '../components/Notice'
 import { SecretKey } from '../components/SecretKey'
 import { Steps } from '../components/Steps'
+import { TwoPhotos } from '../components/TwoPhotos'
 import { makeImage, useDraft } from '../draft'
 import { payloadSize } from '../messageRules'
 import { SENDER_STEPS } from '../senderSteps'
@@ -22,7 +23,8 @@ export function EncryptPage() {
     }
   }, [])
 
-  const { image, busy, errors } = draft
+  const { image, errors } = draft
+  const busy = draft.busy !== null
   if (!image || draft.imageIsOld) return <Navigate to="/new" replace />
 
   async function regenerate() {
@@ -59,6 +61,7 @@ export function EncryptPage() {
             <ul className="advice">
               <li>Give this key to the receiver outside this app, for example by phone or in person.</li>
               <li>Never send the key together with the image.</li>
+              <li>Send only the key. Don't write the case number or say what it opens.</li>
               <li>The key can't be shown again after sending.</li>
             </ul>
           </section>
@@ -70,7 +73,7 @@ export function EncryptPage() {
               <h2>GAN-based stego generator</h2>
               <p className="soft">Encrypted payload and cover image go in, a stego image comes out.</p>
             </div>
-            {busy ? (
+            {draft.busy === 'image' ? (
               <span className="label" role="status">
                 Creating your image...
               </span>
@@ -78,10 +81,7 @@ export function EncryptPage() {
               <span className="label label-success">Generated</span>
             )}
           </div>
-          <div className="two-photos">
-            <Photo path={image.original_url} name="Cover" text="Original cover" />
-            <Photo path={image.image_url} name="Stego" text="Generated stego image" />
-          </div>
+          <TwoPhotos image={image} />
           <dl className="facts facts-three">
             <Fact name="Payload" value={`${size.bytes.toLocaleString('en')} B`} />
             <Fact name="Embedding capacity used" value={`${size.percent}%`} />
@@ -104,26 +104,5 @@ export function EncryptPage() {
         </section>
       </div>
     </main>
-  )
-}
-
-function Fact({ name, value }: { name: string; value: string }) {
-  return (
-    <div>
-      <dt>{name}</dt>
-      <dd>{value}</dd>
-    </div>
-  )
-}
-
-function Photo({ path, name, text }: { path: string; name: string; text: string }) {
-  return (
-    <div>
-      <figure className="photo">
-        <MessageImage path={path} alt={text} />
-        <figcaption>{name}</figcaption>
-      </figure>
-      <p className="soft">{text}</p>
-    </div>
   )
 }

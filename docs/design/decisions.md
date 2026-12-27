@@ -10,7 +10,7 @@ What the backend accepts and returns is in `docs/api_contracts.md`.
 |---|---|
 | 1. Start page, login and register | Works, with the new look |
 | 2. Receiver pages | Work: Inbox (R1), enter key (R2), message (R3), authentication error (R4), damaged image |
-| 3. Sender pages | Compose and review (S1) and encrypt and embed (S2) work. Next: verify (S3) and message sent |
+| 3. Sender pages | Work: compose and review (S1), encrypt and embed (S2), verify (S3), message sent |
 | 4. Final check | Not started |
 
 ## Rules
@@ -133,7 +133,7 @@ The other greys stay as in the pictures. All text must be easy to read on its ba
 
 ## New message (S1 and S2)
 
-- **Addresses:** `/new` (S1), `/new/image` (S2) and `/new/verify` (S3, only a simple page for now).
+- **Addresses:** `/new` (S1), `/new/image` (S2), `/new/verify` (S3) and `/new/sent`.
 - **Draft in memory:** the text, the image address and the key are only in `frontend/src/draft.ts`, not
   in React's state. They stay when the sender looks at the Inbox, and are emptied at log out, at an
   expired login and at a refresh.
@@ -156,6 +156,20 @@ The other greys stay as in the pictures. All text must be easy to read on its ba
   "The key could not be copied. Select the key and copy it."
 - **Payload:** the encrypted size, which is the message plus 37 bytes. The capacity is 6,624 bytes. Both
   numbers are in `frontend/src/config.ts` and must be the same as in `security/`.
+
+## Verify and Message sent (S3)
+
+- **Detector and SHAP** start when the page opens, at the same time. The results stay with the image, so
+  going back and forward does not calculate them again.
+- **Percentages:** Cover and Stego always make 100 together. Cover is blue and Stego is red.
+- **If a check fails:** "SHAP could not explain this image. You can still send the message." or "The
+  detector could not check this image. You can still send the message." The other check still works.
+- **Send without the box:** "Copy the key first, then tick the box." with the link "Go to the key" to S2.
+- **Sending twice:** a second click does nothing. If the server's answer gets lost, clicking Send again
+  shows "Message sent" and never sends a second message. The "Sent" time is hidden in this case.
+- **Regenerate** goes to S2 with the new key. If it fails, the old image and key stay on S3.
+- **Message sent:** the receiver is shown by email. The browser's Back button can't show the message or
+  the key again.
 
 ## Answers to the 10 questions
 
@@ -199,6 +213,7 @@ A "Share the key" card with these sentences:
 
 - "Give this key to the receiver outside this app, for example by phone or in person."
 - "Never send the key together with the image."
+- "Send only the key. Don't write the case number or say what it opens."
 - "The key can't be shown again after sending."
 
 The three small boxes show real values: payload size, embedding capacity used, and "PNG, lossless".
