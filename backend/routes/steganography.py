@@ -10,7 +10,7 @@ from database.models import Communication, ImageRecord, User
 from routes.auth import CurrentUser, DbSession
 from routes.messages import get_own_message, stored_file
 from schemas.messages import ExtractRequest, ExtractResponse, PrepareRequest, PrepareResponse
-from services import encryption_service, gan_service, image_service
+from services import activity_service, encryption_service, gan_service, image_service
 
 router = APIRouter(prefix="/api/steganography", tags=["steganography"])
 
@@ -93,7 +93,9 @@ def prepare(
                 size_bytes=len(hidden.png),
             )
         )
+        activity_service.record(db, "prepare", user.id, message.id)
         if old_message is not None:
+            activity_service.forget_message(db, old_message.id)
             db.execute(delete(ImageRecord).where(ImageRecord.id == old_image.id))
             db.execute(delete(Communication).where(Communication.id == old_message.id))
         db.commit()
@@ -135,6 +137,9 @@ def extract(
     result = encryption_service.open_secure_message(png, data.key)
     if not result.ok:
         damaged = result.error_code == "invalid_image"
+        if not damaged:
+            activity_service.record(db, "wrong_key", user.id, data.message_id)
+            db.commit()
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT if damaged else status.HTTP_400_BAD_REQUEST,
             result.error_message,
@@ -142,6 +147,7 @@ def extract(
 
     if row.Communication.opened_at is None:
         row.Communication.opened_at = func.now()
-        db.commit()
+    activity_service.record(db, "open", user.id, data.message_id)
+    db.commit()
     response.headers["Cache-Control"] = "no-store"
     return ExtractResponse(message_id=data.message_id, message=result.message)

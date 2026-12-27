@@ -11,7 +11,7 @@ from database.connection import get_settings
 from database.models import Communication, ImageRecord, User
 from routes.auth import CurrentUser, DbSession
 from schemas.messages import MAX_ID, InboxItem, SendResponse
-from services import gan_service
+from services import activity_service, gan_service
 
 IMAGE_HEADERS = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
 
@@ -81,6 +81,7 @@ def send(message_id: MessageId, user: CurrentUser, db: DbSession) -> SendRespons
     message, image = get_own_message(db, user, message_id, not_sent=True)
     stored_file(image)
     message.sent_at = func.now()
+    activity_service.record(db, "send", user.id, message.id)
     db.commit()
     return SendResponse(message_id=message.id, sent_at=message.sent_at)
 

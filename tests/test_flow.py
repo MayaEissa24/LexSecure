@@ -448,6 +448,73 @@ def test_every_route_needs_login(client):
     assert [answer.status_code for answer in answers] == [401] * 9
 
 
+def activity(engine, *, logins=False):
+    """The activity log as (user, action, message), oldest first."""
+    with engine.connect() as db:
+        rows = db.execute(
+            text("SELECT user_id, action, communication_id FROM activity_logs ORDER BY id")
+        )
+        return [tuple(row) for row in rows if logins or row.action != "login"]
+
+
+def test_activity_log_says_who_did_what(client, engine, users, photos):
+    a, b, c = 1, 2, 3
+    assert activity(engine, logins=True) == [(user, "login", None) for user in (a, b, c)]
+
+    sent = send(client, users.a).json()
+    number, key = sent["message_id"], sent["key"]
+    read(client, users.b, number, encryption_service.create_key()[0])
+    read(client, users.b, number, "not a key")
+    read(client, users.b, number, key)
+    read(client, users.b, number, key)
+    assert activity(engine) == [
+        (a, "prepare", number),
+        (a, "send", number),
+        (b, "wrong_key", number),
+        (b, "wrong_key", number),
+        (b, "open", number),
+        (b, "open", number),
+    ]
+    with engine.connect() as db:
+        late = "SELECT count(*) FROM activity_logs WHERE now() - created_at > interval '1 minute'"
+        assert db.scalar(text(late)) == 0
+
+
+def test_activity_log_ignores_what_did_not_happen(client, engine, users, photos):
+    sent = send(client, users.a).json()
+    number, key = sent["message_id"], sent["key"]
+    before = activity(engine, logins=True)
+
+    wrong = {"username": "a@example.com", "password": "wrong-password"}
+    assert client.post("/api/auth/login", data=wrong).status_code == 401
+    assert client.post("/api/auth/login", data=wrong | {"username": "x@example.com"}).status_code == 401
+    assert prepare(client, users.a, receiver_email="nobody@example.com").status_code == 404
+    assert prepare(client, users.a, message=" ").status_code == 422
+    assert prepare(client, users.a, replace_message_id=number).status_code == 409
+    assert deliver(client, users.a, number).status_code == 409
+    assert deliver(client, users.c, number).status_code == 404
+    assert read(client, users.c, number, key).status_code == 404
+    saved_files()[0].write_bytes(picture())
+    assert read(client, users.b, number, key).status_code == 422  # damaged image, not a wrong key
+    photos(striped=picture("stripes"))
+    assert prepare(client, users.a).status_code == 503
+    assert activity(engine, logins=True) == before
+
+
+def test_activity_log_keeps_the_entry_of_a_replaced_message(client, engine, users, photos):
+    old = prepare(client, users.a).json()["message_id"]
+    new = prepare(client, users.a, replace_message_id=old).json()["message_id"]
+    assert activity(engine) == [(1, "prepare", None), (1, "prepare", new)]
+
+
+def test_activity_log_has_no_place_for_private_text(engine):
+    with engine.connect() as db:
+        columns = db.scalars(
+            text("SELECT column_name FROM information_schema.columns WHERE table_name = 'activity_logs'")
+        )
+        assert set(columns) == {"id", "user_id", "communication_id", "action", "created_at"}
+
+
 def readable_forms(message, key):
     """The message, its words and the key, in every form that would be a leak."""
     words = [word for word in message.split() if len(word) > 4]

@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from database.connection import get_db, get_settings
 from database.models import User
+from services import activity_service
 
 JWT_ALGORITHM = "HS256"
 TOKEN_LIFETIME = timedelta(hours=1)
@@ -134,7 +135,10 @@ def login(form: Annotated[OAuth2PasswordRequestForm, Depends()], db: DbSession) 
             "Wrong email or password.",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    return TokenResponse(access_token=create_token(user.id))
+    token = create_token(user.id)
+    activity_service.record(db, "login", user.id)
+    db.commit()
+    return TokenResponse(access_token=token)
 
 
 @router.get("/me")

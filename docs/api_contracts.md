@@ -151,6 +151,23 @@ opens the message with the right key. A wrong key changes nothing.
 - 404 for everyone except the receiver, and for the receiver before it is sent
 - 422 the stored image is damaged
 
+## Activity log
+
+The table `activity_logs` says who did what and when. It has no page and no route: only someone with
+access to the database can read it. It never contains a message, key, password or email.
+
+| Column | Content |
+|---|---|
+| `user_id` | The number of the user |
+| `action` | `login`, `prepare`, `send`, `open` or `wrong_key` |
+| `communication_id` | The number of the message. Empty for a login, and for an image that was replaced |
+| `created_at` | The time |
+
+- An entry is saved together with the action, so an action that failed is not logged as done.
+- `open` is saved every time a message is opened, not only the first time.
+- `wrong_key` can also mean that the image was changed: the two cases can't be separated.
+- Not logged: failed logins, damaged images, and messages that a user is not allowed to see.
+
 ## Detection and SHAP
 
 Results are not saved.
