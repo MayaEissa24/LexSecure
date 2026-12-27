@@ -52,8 +52,8 @@ h2 {
   gap: 8px 12px;
   min-height: 67px;
   padding: 12px 32px;
-  background: var(--color-primary);
-  border-bottom: 3px solid var(--color-accent);
+  background: var(--color-dark);
+  border-bottom: 3px solid var(--color-primary);
   color: var(--color-on-dark);
 }
 
@@ -74,6 +74,7 @@ h2 {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-height: 42px;
   padding: 6px 0 4px;
   border: 0;
   border-bottom: 2px solid transparent;
@@ -131,85 +132,366 @@ h2 {
   background: var(--color-card);
   border: 1px solid var(--color-border);
   border-radius: 12px;
-  box-shadow: 0 4px 16px var(--color-shadow);
+  box-shadow:
+    0 1px 3px var(--color-shadow),
+    0 8px 24px var(--color-shadow);
+}
+
+/* Dark pages: start, login and register */
+.dark {
+  position: relative;
+  display: grid;
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow: hidden;
+  background: var(--color-dark);
+  color: var(--color-on-dark);
+}
+
+.dark > main {
+  position: relative; /* above the drawing */
+}
+
+.dark :focus-visible {
+  outline-color: var(--color-on-dark);
+}
+
+.dark .card :focus-visible {
+  outline-color: var(--color-primary);
+}
+
+.dark-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Two purple lights, and a dark round shape in front of them. */
+.light {
+  position: absolute;
+  border-radius: 50%;
+}
+
+.light-left {
+  top: 12%;
+  left: -45%;
+  width: 95%;
+  height: 62%;
+  rotate: 24deg;
+  background: radial-gradient(closest-side, var(--light-strong), var(--light-middle) 45%, transparent);
+}
+
+.light-right {
+  top: 5%;
+  right: -48%;
+  width: 105%;
+  height: 100%;
+  background: radial-gradient(closest-side, var(--light-strong) 20%, var(--light-middle) 55%, transparent);
+}
+
+.light-shade {
+  top: -42%;
+  left: -8%;
+  width: 112%;
+  height: 100%;
+  background: radial-gradient(closest-side, var(--color-dark) 72%, transparent);
+}
+
+/* Things move only if the computer is not set to reduce motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .light {
+    animation: drift 16s ease-in-out infinite alternate;
+  }
+
+  .light-left {
+    --move: 9% 7%;
+  }
+
+  .light-right {
+    --move: -8% -7%;
+    animation-duration: 20s;
+  }
+
+  .light-shade {
+    --move: 3% 5%;
+    animation-duration: 24s;
+  }
+
+  .scene-message,
+  .scene-cover,
+  .scene-square,
+  .scene-glow {
+    animation: scene-message 12s linear infinite;
+  }
+
+  .scene-cover-1 {
+    animation-name: scene-type-1;
+  }
+
+  .scene-cover-2 {
+    animation-name: scene-type-2;
+  }
+
+  .scene-square {
+    animation-name: scene-hide;
+    animation-delay: var(--delay);
+    animation-fill-mode: backwards;
+  }
+
+  .scene-glow {
+    animation-name: scene-glow;
+  }
+}
+
+@keyframes drift {
+  to {
+    translate: var(--move);
+  }
+}
+
+/* Start page */
+.start-header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 1;
+  border-bottom: 1px solid transparent;
+  transition:
+    background-color 0.2s linear,
+    border-color 0.2s linear;
+}
+
+.start-header.scrolled {
+  border-color: var(--color-dark-line);
+  background: var(--color-dark);
+}
+
+.start-header > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(1260px, 100% - 32px);
+  height: 76px;
+  margin: auto;
+}
+
+.start-login {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.start-login:hover {
+  color: var(--color-on-dark-soft);
+}
+
+.start {
+  isolation: isolate;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 24px;
+  padding: 150px 24px 96px;
+  text-align: center;
+}
+
+.start-small {
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.start h1 {
+  max-width: 14em;
+  padding-bottom: 0.1em; /* room for the letter g */
+  background: linear-gradient(78deg, var(--color-on-dark) 9%, rgb(255 255 255 / 90%) 50%, rgb(255 255 255 / 55%) 91%);
+  background-clip: text;
+  color: transparent;
+  font-size: clamp(38px, 5.2vw, 72px);
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.start .start-button {
+  min-height: 56px;
+  margin-top: 8px;
+  padding: 12px 32px;
+  border-radius: 12px;
+  font-size: 17px;
+}
+
+.start-frame {
+  position: relative;
+  z-index: -1; /* its purple light stays behind the button */
+  width: min(1012px, 100%);
+  margin-top: 40px;
+  padding: 24px;
+  border: 2px solid var(--frame-line);
+  border-radius: 16px;
+  background: var(--frame-back);
+  box-shadow: 0 -20px 200px var(--light-frame);
+}
+
+/* The film on the start page. Without movement, the squares are halfway. */
+.scene {
+  display: block;
+  width: 100%;
+  border-radius: 14px;
+}
+
+.scene-cover {
+  transform: scaleX(0);
+  transform-box: fill-box;
+  transform-origin: right;
+}
+
+.scene-square {
+  opacity: 0.9;
+  transform: translate(calc(var(--x) * 0.75), calc(var(--y) * 0.75));
+}
+
+@keyframes scene-message {
+  0%,
+  33% {
+    opacity: 1;
+  }
+  37%,
+  97% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes scene-type-1 {
+  0%,
+  4% {
+    transform: scaleX(1);
+    animation-timing-function: steps(16);
+  }
+  13%,
+  90% {
+    transform: scaleX(0);
+  }
+  91%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes scene-type-2 {
+  0%,
+  13% {
+    transform: scaleX(1);
+    animation-timing-function: steps(20);
+  }
+  24%,
+  90% {
+    transform: scaleX(0);
+  }
+  91%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes scene-hide {
+  0%,
+  31% {
+    opacity: 0;
+    transform: scale(1);
+  }
+  35%,
+  40% {
+    opacity: 1;
+    transform: translate(0, 0);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.2, 1);
+  }
+  58%,
+  62% {
+    opacity: 1;
+    transform: translate(var(--x), var(--y));
+  }
+  72%,
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), var(--y));
+  }
+}
+
+@keyframes scene-glow {
+  0%,
+  52% {
+    fill: var(--scene-frame);
+  }
+  64%,
+  72% {
+    fill: var(--scene-glow);
+  }
+  84%,
+  100% {
+    fill: var(--scene-frame);
+  }
 }
 
 /* Login and register */
 .auth {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  min-height: 100vh;
-}
-
-.auth-art {
-  position: relative;
-  overflow: hidden;
-}
-
-.auth-art svg {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-}
-
-.auth-text {
-  position: absolute;
-  left: 40px;
-  bottom: 40px;
-  padding: 20px 24px;
-  border-radius: 12px;
-  background: var(--color-primary-dark);
-  color: var(--color-on-dark);
-  font-size: 16px;
-}
-
-.auth-text p:first-child {
-  font-size: 22px;
-  font-weight: 600;
-}
-
-.auth-form {
-  display: grid;
   align-content: center;
   justify-content: center;
   grid-template-columns: minmax(0, 420px);
   gap: 24px;
-  padding: 32px;
+  padding: 32px 16px;
 }
 
 .auth-brand {
+  display: grid;
+  justify-items: center;
+}
+
+.auth-brand a {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
+  gap: 10px;
+  min-height: 44px;
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.auth-brand .brand {
+  font-size: 20px;
+}
+
+.auth-brand .soft {
+  color: var(--color-on-dark);
 }
 
 .auth-card {
   display: grid;
-  gap: 16px;
+  gap: 18px;
+  padding: 32px;
+  border: 0;
+  border-radius: 20px;
+  box-shadow: 0 24px 64px var(--color-shadow-dark);
+  color: var(--color-text);
 }
 
-@media (max-width: 800px) {
-  .auth {
-    grid-template-columns: 1fr;
-    grid-template-rows: 180px 1fr;
-  }
+.auth-card .link {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 
-  .auth-text {
-    left: 16px;
-    bottom: 16px;
-    padding: 10px 14px;
-    font-size: 13px;
-  }
-
-  .auth-text p:first-child {
-    font-size: 16px;
-  }
-
-  .auth-form {
-    align-content: start;
-    padding: 24px 16px;
-  }
+.auth-card h1 {
+  font-size: 24px;
 }
 
 /* Labels */
@@ -223,21 +505,39 @@ h2 {
 
 /* Buttons and links */
 .button {
-  min-height: 41px;
+  --glow: var(--color-primary-glow);
+  display: inline-grid;
+  place-items: center;
+  min-height: 44px;
   padding: 8px 20px;
-  border: 1px solid var(--color-primary);
+  border: 0;
   border-radius: 8px;
-  background: var(--color-primary);
+  background: radial-gradient(60% 200% at 50% 100%, var(--glow), transparent) var(--color-primary);
   color: var(--color-on-dark);
   font: inherit;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.15s;
+  transition:
+    background-color 0.3s,
+    box-shadow 0.3s;
 }
 
 .button:hover:not(:disabled) {
-  border-color: var(--color-primary-hover);
-  background: var(--color-primary-hover);
+  --glow: var(--color-primary);
+  background-color: var(--color-primary-hover);
+  box-shadow: 0 2px 14px var(--color-primary-glow);
+}
+
+.button-blue {
+  --glow: transparent;
+  background-color: var(--color-accent);
+}
+
+.button-blue:hover:not(:disabled) {
+  --glow: transparent;
+  background-color: var(--color-accent-hover);
+  box-shadow: none;
 }
 
 .button:disabled {
@@ -275,7 +575,7 @@ h2 {
 
 .field input {
   width: 100%;
-  min-height: 41px;
+  min-height: 44px;
   padding: 8px 12px 8px 38px;
   border: 1px solid var(--color-border-strong);
   border-radius: 8px;
@@ -291,7 +591,7 @@ h2 {
 
 .field-icon {
   position: absolute;
-  top: 12px;
+  top: 14px;
   left: 13px;
   color: var(--color-text-soft);
   pointer-events: none;
@@ -312,8 +612,8 @@ h2 {
   right: 1px;
   display: grid;
   place-items: center;
-  width: 39px;
-  height: 39px;
+  width: 42px;
+  height: 42px;
   padding: 0;
   border: 0;
   border-radius: 8px;
@@ -428,4 +728,79 @@ h2 {
   border-color: var(--color-accent);
   background: var(--color-accent);
   color: var(--color-on-dark);
+}
+
+/* Small screens: the links go to their own row. */
+@media (max-width: 800px) {
+  .header {
+    padding: 10px 16px 4px;
+  }
+
+  .header > .soft {
+    display: none;
+  }
+
+  .header nav {
+    order: 1;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  .label.name-label {
+    max-width: min(200px, calc(100vw - 230px));
+    margin-left: auto;
+  }
+
+  .page {
+    padding: 14px 16px 32px;
+  }
+
+  .auth-card {
+    padding: 24px 20px;
+  }
+
+  /* Phones zoom in when the text of a field is smaller than 16px. */
+  .field input {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 800px) {
+  .start-header > div {
+    height: 64px;
+  }
+
+  .start {
+    padding: 112px 16px 64px;
+  }
+
+  .start-frame {
+    padding: 8px;
+    border-width: 1px;
+  }
+
+  .scene {
+    border-radius: 10px;
+  }
+}
+
+@media (max-width: 360px) {
+  .start-header > div {
+    gap: 8px;
+  }
+
+  .start-login {
+    padding: 0 6px;
+  }
+
+  .start-header .button {
+    padding: 8px 14px;
+  }
+
+  .start h1 {
+    font-size: 34px;
+  }
 }

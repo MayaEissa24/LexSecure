@@ -1,10 +1,12 @@
 import { Navigate, Outlet, Route, Routes } from 'react-router'
 import { useAuth } from './auth/AuthContext'
+import { DarkBackground } from './components/DarkBackground'
 import { Header } from './components/Header'
 import { InboxPage } from './pages/InboxPage'
 import { LoginPage } from './pages/LoginPage'
 import { NewMessagePage } from './pages/NewMessagePage'
 import { RegisterPage } from './pages/RegisterPage'
+import { StartPage } from './pages/StartPage'
 
 function OnlyLoggedIn() {
   return useAuth().user ? <Outlet /> : <Navigate to="/login" replace />
@@ -12,7 +14,13 @@ function OnlyLoggedIn() {
 
 function OnlyLoggedOut() {
   const { user, isNew } = useAuth()
-  return user ? <Navigate to="/inbox" replace state={{ welcome: isNew }} /> : <Outlet />
+  if (user) return <Navigate to="/inbox" replace state={{ welcome: isNew }} />
+  return (
+    <div className="dark">
+      <DarkBackground />
+      <Outlet />
+    </div>
+  )
 }
 
 export function App() {
@@ -21,6 +29,7 @@ export function App() {
       <Header />
       <Routes>
         <Route element={<OnlyLoggedOut />}>
+          <Route path="/" element={<StartPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
         </Route>
@@ -28,7 +37,7 @@ export function App() {
           <Route path="/inbox" element={<InboxPage />} />
           <Route path="/new" element={<NewMessagePage />} />
         </Route>
-        <Route path="*" element={<Navigate to="/inbox" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </>
   )

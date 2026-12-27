@@ -1,7 +1,5 @@
 # Stage 5: website decisions
 
-**The login page design will change.**
-
 These are Hana's decisions for the LexSecure website. The pictures in this folder
 show the layout. Where a picture and this file are different, this file is right.
 What the backend accepts and returns is in `docs/api_contracts.md`.
@@ -10,7 +8,7 @@ What the backend accepts and returns is in `docs/api_contracts.md`.
 
 | Part | Status |
 |---|---|
-| 1. Login and register | Works. The design is not final. |
+| 1. Start page, login and register | Works, with the new look |
 | 2. Receiver pages | Not started |
 | 3. Sender pages | Not started |
 | 4. Final check | Not started |
@@ -30,7 +28,7 @@ What the backend accepts and returns is in `docs/api_contracts.md`.
 
 - **All pages:** the name is LexSecure. Images are squares. Top links: New message, Inbox,
   Log out. No Save draft, Report problem or Reply securely.
-- **New pages:** login, register and Message sent.
+- **New pages:** start, login, register and Message sent.
 - **S1:** "LLM summary" becomes "Review message", with a "Review" button and no Regenerate.
   Add the receiver's email and an optional case number, with a warning not to write client
   names there. Remove the "Shorter payload" sentence. Say "The receiver sees nothing until
@@ -45,17 +43,20 @@ What the backend accepts and returns is in `docs/api_contracts.md`.
 ## Colors
 
 All colors are variables in `frontend/src/colors.css`. They replace the teal in the pictures.
+The purple and black look is from 27 December 2026 and replaces the older navy and red.
 The font is Inter.
 
 | Use | Color |
 |---|---|
-| Main buttons, links, finished steps, "New" label (white text) | `#17305C` |
-| Logo box, current step | `#A3202F` |
+| Main buttons, links, logo box, finished steps, "New" label (white text) | `#6419FF` |
+| Current step, "Register" button on the start page (white text) | `#1277D9` |
+| Start, login and register background, header | `#030303` |
+| Purple light on the dark pages | `#7B35FF`, `#5216C4` |
 | Page background | `#F4F5F8` |
 | Cards | `#FFFFFF` |
 | Card borders | `#E2E5EC` |
 | Borders of text fields and white buttons | `#8A93A3` |
-| Selected message | `#EAEFF8` |
+| Selected message | `#F0EAFF` |
 | Text | `#1B2230` |
 | Small grey text | `#5B6475` |
 | Error box: background, border, text | `#FEECEA`, `#F3C6C2`, `#8F1D14` |
@@ -67,13 +68,23 @@ The other greys stay as in the pictures. All text must be easy to read on its ba
 
 ## Look of the pages
 
-- **Login and register:** two halves. Left: a flat SVG landscape in our colors, with white and
-  deep red squares on its right side, and a dark navy box with "It looks like a photo." and
-  "Only the key shows the message." Right: the logo and the white form, with icons in the fields
-  and an eye icon for the password. No top header. On a small screen, only a short part of the
-  drawing is above the form.
-- **All other pages:** navy header with white text, a 3px deep red line below it, small icons
-  next to the links, and the current page underlined.
+- **Start page** (`/`, only for users who are not logged in): a black page with centered white text.
+  - Top bar: the logo, "Log in" and a blue "Register" button. It becomes black when the page is
+    scrolled.
+  - Small text: "Private messages for lawyers". Big title: "Your message, hidden inside an ordinary
+    photo". One purple button, "Open LexSecure", opens the login page.
+  - A big frame with our own animation: a message is typed, turns into small squares, and the
+    squares disappear into a photo. The example message is "Meet me at 10. Bring the contract."
+  - An unknown address also opens this page. A logged-in user goes to the Inbox instead.
+- **Dark background** (start, login and register): black with purple light that moves slowly.
+- If the computer is set to reduce motion, everything stands still.
+- Our own SVG and CSS only: no videos, images, logos, fonts or text from other websites.
+- **Login and register:** the dark background, with the logo and a white rounded card in the
+  center. Icons in the fields, and an eye icon for the password. The logo opens the start page. No
+  top header.
+- **All other pages:** black header with white text, a 3px purple line below it, small icons
+  next to the links, and the current page underlined. On a phone, the links are in a second row.
+- The other pages stay light, so messages and images are easy to read.
 - Soft shadows on cards, and a clear color change when the mouse is over a button.
 
 ## Answers to the 10 questions
@@ -171,7 +182,7 @@ The three small boxes show real values: payload size, embedding capacity used, a
 
 After each part: test it, show it to Hana, and ask before committing.
 
-1. **Login:** the project, shared pieces, login and register.
+1. **Login:** the project, shared pieces, start page, login and register.
 2. **Receiver pages**
    - Inbox (R1)
    - Enter key (R2)
