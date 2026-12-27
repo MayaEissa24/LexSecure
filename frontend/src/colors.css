@@ -1,0 +1,58 @@
+/* All colors of the website. Change them only here.
+   The logo in the browser tab has its own copy of the red: public/logo.svg */
+:root {
+  /* Main colors */
+  --color-primary: #17305c; /* main buttons, links, finished steps, "New" label */
+  --color-accent: #a3202f; /* logo box, current step */
+  --color-on-dark: #ffffff; /* text on primary and accent */
+
+  /* Backgrounds and borders */
+  --color-page: #f4f5f8;
+  --color-card: #ffffff;
+  --color-selected: #eaeff8; /* selected message, name label */
+  --color-box: #f3f4f6; /* small grey boxes */
+  --color-info: #eef1f6; /* blue-grey note boxes */
+  --color-avatar: #d4dbe5;
+  --color-border: #e2e5ec; /* cards */
+  --color-border-strong: #8a93a3; /* text fields, white buttons */
+
+  /* Text */
+  --color-text: #1b2230;
+  --color-text-soft: #5b6475; /* subtitles, field labels */
+
+  /* Labels and messages */
+  --color-neutral: #e6ebef;
+  --color-success: #16874f; /* check circles */
+  --color-success-bg: #e6f3ec;
+  --color-success-text: #1b6b3f;
+  --color-warning-bg: #fef8d8;
+  --color-warning-text: #7a4b00;
+  --color-error-bg: #feecea;
+  --color-error-border: #f3c6c2;
+  --color-error-text: #8f1d14;
+
+  /* SHAP and detector bars */
+  --color-stego: #e64950;
+  --color-cover: #3986f2;
+  --color-bar-empty: #eaeaf2;
+}
+
+/* Header, buttons and shadows */
+:root {
+  --color-primary-hover: #2b5096; /* main button under the mouse */
+  --color-primary-dark: #0e1f3d; /* text box on the drawing */
+  --color-on-dark-soft: #c9d6ec; /* small text on navy */
+  --color-shadow: rgb(23 48 92 / 10%);
+
+  /* Drawing on the login page: lighter and darker versions of the navy */
+  --art-sky-top: #7f9bca;
+  --art-sky-middle: #a3b9de;
+  --art-sky-low: #cbd8ee;
+  --art-sun: #fef8d8;
+  --art-mountain-far: #5f7db1;
+  --art-mountain-middle: #365690;
+  --art-mountain-near: #234176;
+  --art-ground: #17305c;
+  --art-pixel-light: #ffffff;
+  --art-pixel-red: #a3202f;
+}

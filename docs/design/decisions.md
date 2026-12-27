@@ -1,0 +1,192 @@
+# Stage 5: website decisions
+
+**The login page design will change.**
+
+These are Hana's decisions for the LexSecure website. The pictures in this folder
+show the layout. Where a picture and this file are different, this file is right.
+What the backend accepts and returns is in `docs/api_contracts.md`.
+
+## Status on 27 December 2026
+
+| Part | Status |
+|---|---|
+| 1. Login and register | Works. The design is not final. |
+| 2. Receiver pages | Not started |
+| 3. Sender pages | Not started |
+| 4. Final check | Not started |
+
+## Rules
+
+- React and TypeScript with Vite, in `frontend/`. Packages: React Router, Inter,
+  lucide-react (icons) and Vitest (only for tests).
+- Copy the design pictures. Ask Hana before choosing a color, font, icon, text or page
+  that is not decided here.
+- Do not change the backend or teammates' code without asking.
+- Never save the key or the message in the browser, the URL or the console.
+- Test with the database `lexsecure_test`, never with the real one.
+- Ask before every commit. Never push `main`.
+
+## Changes to the pictures
+
+- **All pages:** the name is LexSecure. Images are squares. Top links: New message, Inbox,
+  Log out. No Save draft, Report problem or Reply securely.
+- **New pages:** login, register and Message sent.
+- **S1:** "LLM summary" becomes "Review message", with a "Review" button and no Regenerate.
+  Add the receiver's email and an optional case number, with a warning not to write client
+  names there. Remove the "Shorter payload" sentence. Say "The receiver sees nothing until
+  you send".
+- **S2:** no cover image selection or upload. Show the key once with Copy, and a reminder to
+  share it outside the app.
+- **S3:** say "Detector", not "Discriminator". Show the real percentages, heatmap, top 3
+  regions, sentence and note. The sender can regenerate or send anyway.
+- **R2:** say "Your key is not saved".
+- **R3:** say "approved message", and remove the note about the full text.
+
+## Colors
+
+All colors are variables in `frontend/src/colors.css`. They replace the teal in the pictures.
+The font is Inter.
+
+| Use | Color |
+|---|---|
+| Main buttons, links, finished steps, "New" label (white text) | `#17305C` |
+| Logo box, current step | `#A3202F` |
+| Page background | `#F4F5F8` |
+| Cards | `#FFFFFF` |
+| Card borders | `#E2E5EC` |
+| Borders of text fields and white buttons | `#8A93A3` |
+| Selected message | `#EAEFF8` |
+| Text | `#1B2230` |
+| Small grey text | `#5B6475` |
+| Error box: background, border, text | `#FEECEA`, `#F3C6C2`, `#8F1D14` |
+| Green label: background, text | `#E6F3EC`, `#1B6B3F` |
+| Yellow label: background, text | `#FEF8D8`, `#7A4B00` |
+| Stego bar, Cover bar | `#E64950`, `#3986F2` |
+
+The other greys stay as in the pictures. All text must be easy to read on its background.
+
+## Look of the pages
+
+- **Login and register:** two halves. Left: a flat SVG landscape in our colors, with white and
+  deep red squares on its right side, and a dark navy box with "It looks like a photo." and
+  "Only the key shows the message." Right: the logo and the white form, with icons in the fields
+  and an eye icon for the password. No top header. On a small screen, only a short part of the
+  drawing is above the form.
+- **All other pages:** navy header with white text, a 3px deep red line below it, small icons
+  next to the links, and the current page underlined.
+- Soft shadows on cards, and a clear color change when the mouse is over a button.
+
+## Answers to the 10 questions
+
+### 1. Login token
+Only in the page's memory. If the page is refreshed or the login expires, show the login page
+with a short, clear message.
+
+### 2. Missing colors
+Yes to all the suggested colors. They are in the table above.
+
+### 3. Top right corner
+Show the user's real name and its first letter, not "Sender - Lawyer". Shorten a long name
+with "...".
+
+### 4. Errors when reading a message
+
+| Backend answer | What the page shows |
+|---|---|
+| 400 "The key is not valid" | Stay on R2, with the error under the key box. The steps stay "Waiting". |
+| 400 "Authentication failed" | The R4 picture: Done, Done, Failed. |
+| 422 damaged image | One red box, "The image could not be read", with the label "Failed". No step is shown as done. |
+
+- Before sending the key, remove spaces and check the 44-character format.
+- Never say whether the key was wrong or the message was changed. Always say it can be either one.
+- On the damaged image page, show no advice about the key and no "Try another key" button.
+- The two 400 errors have the same number, so the website reads their text.
+
+### 5. The key on S2 and S3
+- S2 shows the key as dots, with "Show key" and Copy. There is no "Generate key" button.
+- The key stays in the page's memory until the sender sends, regenerates, logs out or refreshes.
+  So it is still there after going back from S3.
+- Regenerate makes a new image and a new key. From S3, it goes back to S2 and says that the old
+  key no longer works.
+- S3 has a box to tick before sending: "I copied the key. It can't be shown again after
+  sending." Clicking Send without it shows a clear message and a link to S2. The box is empty
+  again after Regenerate.
+- After copying, show "Copied" for a few seconds. If copying fails, show the key.
+
+### 6. Empty space on S2
+A "Share the key" card with these sentences:
+
+- "Give this key to the receiver outside this app, for example by phone or in person."
+- "Never send the key together with the image."
+- "The key can't be shown again after sending."
+
+The three small boxes show real values: payload size, embedding capacity used, and "PNG, lossless".
+
+### 7. Detector result on S3
+- Under the bars: "The detector was about 63% correct in our tests, and guessing would give 50%.
+  Use this result as a hint, not as proof."
+- The number 63 is in one place: `frontend/src/config.ts`.
+- The label is neutral grey, for example "Leans Stego, 51%".
+
+### 8. Review box on S1
+- Read only. To change something, the sender edits the left box and clicks "Review" again.
+- Text: "Only the approved message is encrypted and hidden in the image. To change it, edit your
+  message and review it again." Label: "Message to send".
+- Step 2 is "Review message". The label on S2 is "Approved message locked".
+- Keep line breaks exactly as typed.
+- Show Arabic from right to left in both boxes and on the receiver's page.
+- Show how much space is used, and warn if the message is too long. Count bytes, like the backend.
+- Before "Approve and continue", check that the message was reviewed, the email is filled in and
+  the case number format is correct.
+- If no user has this email, go back to S1, keep the message, and show the error under the email.
+
+### 9. Login and register
+- After creating an account, log in automatically and open the Inbox with "Welcome to LexSecure".
+- Show each backend error in simple words next to its field.
+- The Enter key submits the form. The button shows "Please wait..." while it works.
+- Messages:
+  - "The email or password is wrong."
+  - "Your login has expired. Please log in again."
+  - "Please log in again. For your security, refreshing the page logs you out."
+  - "The server can't be reached. Please try again."
+- One small "was logged in" marker is saved in the browser tab. It contains no key, message, name
+  or token.
+- In the last 5 minutes, show "Your login ends in 5 minutes. Finish or copy your text." The number
+  counts down.
+
+### 10. Message sent, and other texts
+- All five steps are complete. One card in the center: green check, "Message sent", the label
+  "Sent", and "The receiver can now see the image in their inbox."
+- Then the square image, the receiver, the case number ("None" if empty) and the time.
+- Then "Remember to give the key to the receiver outside this app. It can't be shown again.", and
+  the buttons "Go to inbox" and "New message".
+- The message and the key are deleted from the page's memory after sending.
+- Empty inbox: "No messages yet. New messages will appear here."
+- While waiting: "Creating your image..." and "Checking the image..."
+- The inbox has a small "Refresh" button, and checks for new messages every 15 seconds while it is
+  open. If a check fails, keep the old list and try again later. Never move or close the message
+  that the user is reading.
+
+## Plan
+
+After each part: test it, show it to Hana, and ask before committing.
+
+1. **Login:** the project, shared pieces, login and register.
+2. **Receiver pages**
+   - Inbox (R1)
+   - Enter key (R2)
+   - Results: message (R3), authentication error (R4) and damaged image
+3. **Sender pages**
+   - Compose and review (S1)
+   - Encrypt and embed (S2)
+   - Verify (S3). If SHAP fails, the sender can still send.
+   - Message sent
+4. **Final check**
+   - The full path with two accounts, in English and Arabic, with a right key, a wrong key and a
+     damaged image.
+   - The key and message are never in the browser storage, the URL or the console.
+   - Compare every page with the pictures, also on a laptop screen.
+
+## Optional idea for the end
+
+Show the key fingerprint on S2 and R2, so that the sender and receiver can compare it by phone.
