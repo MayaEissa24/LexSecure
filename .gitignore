@@ -21,6 +21,7 @@ backend/storage/
 # Frontend
 node_modules/
 dist/
+*.tsbuildinfo
 
 # Model weights (large files are not committed)
 *.pth

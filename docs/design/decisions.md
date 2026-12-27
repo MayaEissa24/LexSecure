@@ -9,7 +9,7 @@ What the backend accepts and returns is in `docs/api_contracts.md`.
 | Part | Status |
 |---|---|
 | 1. Start page, login and register | Works, with the new look |
-| 2. Receiver pages | Inbox (R1) works. Next: enter key (R2) and the results |
+| 2. Receiver pages | Work: Inbox (R1), enter key (R2), message (R3), authentication error (R4), damaged image |
 | 3. Sender pages | Not started |
 | 4. Final check | Not started |
 
@@ -106,6 +106,31 @@ The other greys stay as in the pictures. All text must be easy to read on its ba
 - **Empty Inbox:** our own drawing of an envelope, with the text from question 10.
 - **Movement:** short and soft when a message opens or closes. None with reduced motion.
 
+## Enter key and results
+
+- **One address:** the key page and its results are all on `/inbox/<number>/key`. "Back to inbox"
+  opens the Inbox with no message open.
+- **Key field:** a normal text field that shows dots, not a password field, because the browser would
+  offer to save the key. Form history and spell check are off. "Show key" shows the text.
+- **Before sending the key:** remove spaces, new lines and the invisible signs that some chat apps add.
+  An empty field says "Enter the secret key." An incomplete key says "The key is not valid. Check that
+  you copied it completely." and is not sent.
+- **Key and message in memory:** the key is only in the text field, never in React's state. The field
+  is emptied after a result, after leaving the page and after logging out. The message goes away in
+  the same way.
+- **Server problem:** stay on R2 with the error under the key, and keep the key for another try.
+- **R2 note:** "Your key is not saved. A wrong key never reveals partial text." The picture says that
+  the key is checked on this device, but the server checks it.
+- **R3:** line breaks stay as typed, and each line has the direction of its own language. "Copy
+  message" shows "Copied" for 3 seconds. If copying fails: "The message could not be copied. Select
+  the text and copy it." Without a case number, the small text is only "Approved message".
+- **Numbers in a message:** numbers and case numbers stay in the order they were typed, also inside
+  Arabic text. Only the display changes, never the message. The sender's review box (S1) must use the
+  same `MessageText` component, so both people see the same thing.
+- **Damaged image:** the received image, one red box, "Ask the sender to send the message again." and
+  "Back to inbox". The three checks are hidden.
+- **Phone:** the key or the result comes first, and the image is below it.
+
 ## Answers to the 10 questions
 
 ### 1. Login token
@@ -165,6 +190,7 @@ The three small boxes show real values: payload size, embedding capacity used, a
 - Step 2 is "Review message". The label on S2 is "Approved message locked".
 - Keep line breaks exactly as typed.
 - Show Arabic from right to left in both boxes and on the receiver's page.
+- The review box shows numbers in the order they were typed, like the receiver's page (`MessageText`).
 - Show how much space is used, and warn if the message is too long. Count bytes, like the backend.
 - Before "Approve and continue", check that the message was reviewed, the email is filled in and
   the case number format is correct.

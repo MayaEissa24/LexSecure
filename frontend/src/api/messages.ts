@@ -16,6 +16,15 @@ export function getInbox(): Promise<InboxMessage[]> {
   return request('/api/messages/inbox')
 }
 
+/** Read the hidden message with the secret key. Nothing is saved: the caller has the only copy. */
+export async function openMessage(id: number, key: string): Promise<string> {
+  const answer = await request<{ message: string }>('/api/steganography/extract', {
+    method: 'POST',
+    json: { message_id: id, key },
+  })
+  return answer.message
+}
+
 // An <img> can't send the login token, so each image is downloaded here once.
 // The images stay only in the page's memory, until the user logs out.
 const images = new Map<string, Promise<string>>()

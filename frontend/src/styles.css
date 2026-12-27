@@ -953,6 +953,11 @@ h2 {
   height: 100%;
 }
 
+/* Numbers in the order they were typed, also with Arabic digits. */
+bdi[dir='ltr'] {
+  unicode-bidi: isolate-override;
+}
+
 /* One word of a case number: no new line at the "-". */
 .word {
   white-space: nowrap;
@@ -1108,6 +1113,239 @@ h2 {
   to {
     opacity: 0;
     transform: translateX(28px);
+  }
+}
+
+/* Enter the key, and the results */
+.open-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(360px, 1fr);
+  gap: 24px;
+  min-height: calc(100vh - 176px); /* the header, the steps and the space around */
+}
+
+.open-page-result {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+}
+
+.open-page > .card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.received .soft {
+  overflow-wrap: anywhere;
+}
+
+.received .photo {
+  width: min(100%, 420px, max(200px, 100vh - 540px));
+}
+
+.key-field input {
+  padding: 8px 14px;
+}
+
+.key-field .dots {
+  -webkit-text-security: disc;
+}
+
+.show-key {
+  min-height: 32px;
+}
+
+.card-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+}
+
+.button-white {
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-card);
+  color: var(--color-text);
+}
+
+.button-white:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  background: var(--color-selected);
+  box-shadow: none;
+}
+
+.checks,
+.advice {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checks li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: var(--color-box);
+}
+
+.checks li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.checks strong {
+  font-weight: 600;
+}
+
+.checks p {
+  color: var(--color-text-soft);
+  font-size: 13px;
+}
+
+.check-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: var(--color-on-dark);
+}
+
+.waiting .check-icon {
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-card);
+}
+
+.done .check-icon {
+  background: var(--color-success);
+}
+
+.label-success,
+.done .label {
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+}
+
+.checks .failed {
+  background: var(--color-error-bg);
+}
+
+.checks .failed p {
+  color: var(--color-error-text);
+}
+
+.failed .check-icon,
+.error-box .check-icon {
+  background: var(--color-error-text);
+}
+
+.failed .label,
+.error-box .label {
+  background: var(--color-card);
+  color: var(--color-error-text);
+}
+
+.result:focus {
+  outline: none; /* it gets the keyboard only for screen readers */
+}
+
+.result-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.recovered {
+  display: grid;
+  gap: 8px;
+  padding: 20px 24px;
+  border-radius: 8px;
+  background: var(--color-box);
+}
+
+/* Line breaks stay as typed. Each line has the direction of its own language. */
+.message-text {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+  text-align: start;
+  unicode-bidi: plaintext;
+  white-space: pre-wrap;
+}
+
+.error-box {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 24px;
+  border: 1px solid var(--color-error-border);
+  border-radius: 12px;
+  background: var(--color-error-bg);
+  color: var(--color-error-text);
+}
+
+.error-box .check-icon {
+  width: 36px;
+  height: 36px;
+}
+
+.error-box .label {
+  margin-left: auto;
+}
+
+.advice li,
+.advice-box {
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: var(--color-box);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .result {
+    animation: message-in 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@media (max-width: 1000px) {
+  .open-page,
+  .open-page-result {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  /* The key or the result comes first. The user has already seen the image. */
+  .received {
+    order: 1;
+  }
+
+  .received .photo {
+    width: min(100%, 380px);
+  }
+}
+
+@media (max-width: 480px) {
+  .open-page > .card {
+    padding: 20px 16px;
+  }
+
+  .card-buttons .button {
+    flex: 1 1 100%;
+  }
+
+  .steps {
+    gap: 8px 16px;
+    font-size: 13px;
+  }
+
+  .steps li + li::before {
+    display: none;
   }
 }
 
