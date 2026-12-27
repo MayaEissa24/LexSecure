@@ -12,7 +12,7 @@ from test_flow import deliver, inbox, photos, picture, prepare, saved_files, use
 
 from ai_models.detection import classifier
 from ai_models.detection.preprocessing import preprocess_image
-from services import detection_service
+from services import detection_service, shap_service
 
 
 @pytest.fixture
@@ -76,13 +76,43 @@ def test_model_is_loaded_only_once(loads):
     assert [answer["cover_probability"] for answer in answers] == pytest.approx([first] * 8)
 
 
-def test_server_loads_the_model_when_it_starts(engine, loads):
+def test_server_loads_the_models_when_it_starts(engine, loads, reference_photos):
     from main import app
 
     with TestClient(app) as running:
-        assert len(loads) == 1
+        assert len(loads) == 2  # the detector, and SHAP's own copy
         assert running.get("/health").status_code == 200
-    assert len(loads) == 1
+    assert len(loads) == 2
+
+
+def test_without_reference_photos_only_shap_stops(
+    engine, users, photos, reference_photos, monkeypatch  # noqa: F811
+):
+    from main import app
+
+    (reference_photos / "photo_0.png").unlink()
+    with TestClient(app) as running:
+        number = prepare(running, users.a).json()["message_id"]
+        answer = running.post(f"/api/explain/shap/{number}", headers=users.a)
+        assert answer.status_code == 503
+        assert "reference photos are not available" in answer.json()["detail"]
+        detected = running.post(f"/api/detection/predict/{number}", headers=users.a)
+        assert detected.status_code == 200
+        assert deliver(running, users.a, number).status_code == 200
+
+
+def test_message_can_be_sent_while_shap_is_working(client, users, photos, monkeypatch):  # noqa: F811
+    number = prepare(client, users.a).json()["message_id"]
+    codes = []
+
+    def slow(png):
+        codes.append(deliver(client, users.a, number).status_code)
+        raise shap_service.ExplanationError
+
+    monkeypatch.setattr(shap_service, "explain", slow)
+    answer = client.post(f"/api/explain/shap/{number}", headers=users.a)
+    assert codes == [200]
+    assert (answer.status_code, "still send" in answer.json()["detail"]) == (503, True)
 
 
 def test_stego_result_is_shown_and_can_still_be_sent_or_regenerated(

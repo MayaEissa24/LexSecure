@@ -1,4 +1,4 @@
-"""Connects the backend to the team's detector. SHAP is still a MOCK."""
+"""Connects the backend to the team's detector."""
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -27,7 +27,8 @@ def load_detector() -> tuple[torch.nn.Module, torch.device]:
         return _detector
 
 
-def _prepare(image_png: bytes) -> torch.Tensor:
+def prepare_image(image_png: bytes) -> torch.Tensor:
+    """Turn a PNG into the detector's input, with the team's preprocessing."""
     # The team's function reads a file, so save the image for a moment.
     with TemporaryDirectory(prefix="lexsecure-") as folder:
         path = Path(folder) / "image.png"
@@ -41,20 +42,11 @@ def _prepare(image_png: bytes) -> torch.Tensor:
 def predict(image_png: bytes) -> dict:
     """Say whether the image looks like a normal photo (cover) or has a hidden message (stego)."""
     model, device = load_detector()
-    result = classifier.predict(model, _prepare(image_png).to(device))[0]
+    result = classifier.predict(model, prepare_image(image_png).to(device))[0]
     label = result["predicted_class"].lower()
     return {
         "label": label,
         "probability": result[f"{label}_probability"],
         "cover_probability": result["cover_probability"],
         "stego_probability": result["stego_probability"],
-    }
-
-
-def explain(image_png: bytes) -> dict:
-    """MOCK: return a demo explanation with no heatmap."""
-    return {
-        "explanation": "[Demo result] SHAP is not connected yet.",
-        "heatmap": None,
-        "is_mock": True,
     }

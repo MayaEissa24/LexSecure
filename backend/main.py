@@ -14,14 +14,19 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from database.connection import get_engine
 from routes import auth, detection, messages, steganography
-from services import detection_service
+from services import detection_service, shap_service
 
 logger = logging.getLogger("uvicorn.error")
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    detection_service.load_detector()  # once at the start, so that no user waits for it
+    # Load the models once at the start, so that no user waits for them.
+    detection_service.load_detector()
+    try:
+        shap_service.load_explainer()
+    except shap_service.ReferencePhotosError as error:
+        logger.warning("SHAP is not available: %s", error)
     yield
 
 

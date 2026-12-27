@@ -4,10 +4,12 @@ import os
 from pathlib import Path
 
 import bcrypt
+import numpy as np
 import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
+from PIL import Image
 from sqlalchemy import create_engine, make_url, text
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -73,3 +75,18 @@ def client(engine):
     from main import app
 
     return TestClient(app)
+
+
+@pytest.fixture
+def reference_photos(tmp_path_factory, monkeypatch):
+    """Give SHAP 10 invented reference photos and a fresh start. Returns the folder."""
+    from services import shap_service
+
+    folder = tmp_path_factory.mktemp("reference")
+    y, x = np.mgrid[0:256, 0:256]
+    for number in range(10):
+        pixels = np.stack([(x + 20 * number) % 256, y, (x + y) // (2 + number)], axis=2)
+        Image.fromarray(pixels.astype(np.uint8)).save(folder / f"photo_{number}.png")
+    monkeypatch.setattr(get_settings(), "shap_reference_dir", folder)
+    monkeypatch.setattr(shap_service, "_explainer", None)
+    return folder

@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     jwt_secret: str = Field(min_length=32)
     storage_dir: Path = BACKEND_DIR / "storage"
     covers_single_use: bool = False  # True: never use the same photo twice
+    # Folder with the 10 normal photos that SHAP compares with. A relative
+    # path starts at the project folder.
+    shap_reference_dir: Path = Path("assets/covers")
 
     @field_validator("jwt_secret")
     @classmethod

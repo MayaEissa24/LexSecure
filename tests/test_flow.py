@@ -19,7 +19,7 @@ from integration.gan_adapter import extract_payload
 from routes import messages
 from schemas.messages import ExtractRequest, ExtractResponse, PrepareRequest, PrepareResponse
 from security.key_management import key_from_string
-from services import detection_service, encryption_service, gan_service
+from services import detection_service, encryption_service, gan_service, shap_service
 
 ENGLISH = "Invented message: the hearing moved to Monday.\nPlease bring the blue folder."
 ARABIC = "رسالة تجريبية: تم نقل الجلسة إلى يوم الاثنين. أحضر الملف الأزرق."
@@ -230,19 +230,23 @@ def test_original_photo_is_the_one_used(client, users, photos):
     assert 0 < difference.mean() < 10  # almost the same picture, but not identical
 
 
-def test_detection_and_shap_on_a_prepared_message(client, users, photos, monkeypatch):
+def test_detection_and_shap_on_a_prepared_message(
+    client, users, photos, reference_photos, monkeypatch
+):
     checked = []
-    for name in ("predict", "explain"):
-        original = getattr(detection_service, name)
+    for service, name in ((detection_service, "predict"), (shap_service, "explain")):
+        original = getattr(service, name)
         monkeypatch.setattr(
-            detection_service,
+            service,
             name,
             lambda png, original=original: checked.append(png) or original(png),
         )
     number = prepare(client, users.a).json()["message_id"]
     paths = [f"/api/detection/predict/{number}", f"/api/explain/shap/{number}"]
     for path in paths:
-        assert client.post(path, headers=users.a).status_code == 200
+        answer = client.post(path, headers=users.a)
+        assert answer.status_code == 200
+        assert "is_mock" not in answer.json()
     assert checked == [saved_files()[0].read_bytes()] * 2  # they get the prepared image itself
 
     deliver(client, users.a, number)
@@ -416,7 +420,7 @@ def test_damaged_image_gives_a_clear_error(client, users, photos):
 
 
 @pytest.mark.parametrize("path", ["/api/detection/predict", "/api/explain/shap"])
-def test_detection_and_shap_uploads(client, users, path):
+def test_detection_and_shap_uploads(client, users, reference_photos, path):
     def post(data):
         return client.post(path, files={"image": ("image.png", data)}, headers=users.a)
 
