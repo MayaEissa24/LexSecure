@@ -7,3 +7,6 @@ export const DETECTOR_ACCURACY = 63
 
 /** Show the warning this many minutes before the login ends. */
 export const LOGIN_WARNING_MINUTES = 5
+
+/** Check for new messages this often while the inbox is open. */
+export const INBOX_CHECK_SECONDS = 15

@@ -9,7 +9,7 @@ What the backend accepts and returns is in `docs/api_contracts.md`.
 | Part | Status |
 |---|---|
 | 1. Start page, login and register | Works, with the new look |
-| 2. Receiver pages | Not started |
+| 2. Receiver pages | Inbox (R1) works. Next: enter key (R2) and the results |
 | 3. Sender pages | Not started |
 | 4. Final check | Not started |
 
@@ -29,6 +29,9 @@ What the backend accepts and returns is in `docs/api_contracts.md`.
 - **All pages:** the name is LexSecure. Images are squares. Top links: New message, Inbox,
   Log out. No Save draft, Report problem or Reply securely.
 - **New pages:** start, login, register and Message sent.
+- **R1:** the new Inbox look below replaces the picture. Say "Case number", not "Matter". If it is
+  empty, the card says "No case number" and the open message says "None". Show the sender's email in
+  the open message, because two people can have the same name.
 - **S1:** "LLM summary" becomes "Review message", with a "Review" button and no Regenerate.
   Add the receiver's email and an optional case number, with a warning not to write client
   names there. Remove the "Shorter payload" sentence. Say "The receiver sees nothing until
@@ -86,6 +89,22 @@ The other greys stay as in the pictures. All text must be easy to read on its ba
   next to the links, and the current page underlined. On a phone, the links are in a second row.
 - The other pages stay light, so messages and images are easy to read.
 - Soft shadows on cards, and a clear color change when the mouse is over a button.
+
+## Inbox
+
+- **Banner:** dark purple, with "Good morning", "Good afternoon" (from 12:00) or "Good evening" (from
+  18:00 to 5:00) and the first name. Below: "You have 3 new messages", and two boxes: New and Opened.
+- **Cards:** a grid. The square photo is on top with the New or Opened label, then the sender, the
+  time and the case number. A card becomes purple when the mouse is over it.
+- **Filters:** All, New and Opened, next to the "Refresh" button. An empty filter says "No new
+  messages." or "No opened messages."
+- **Open and close:** no message is open at the start. A click opens a message on the right, and the
+  cards move to the left. The "Close" button, the Esc key or a second click on the card closes it.
+- **Reading:** a new message or another filter never opens or closes a message.
+- **Phone:** the open message covers the page below the header and has "Back to inbox".
+- **Keyboard:** opening a message moves the keyboard to it, and closing moves it back to the card.
+- **Empty Inbox:** our own drawing of an envelope, with the text from question 10.
+- **Movement:** short and soft when a message opens or closes. None with reduced motion.
 
 ## Answers to the 10 questions
 

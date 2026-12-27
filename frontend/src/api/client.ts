@@ -36,6 +36,8 @@ type Options = {
   method?: 'GET' | 'POST'
   json?: unknown
   form?: Record<string, string>
+  /** What a good answer contains. The default is JSON. */
+  answer?: 'json' | 'blob'
   timeoutSeconds?: number
 }
 
@@ -61,7 +63,7 @@ export async function request<T>(path: string, options: Options = {}): Promise<T
       cache: 'no-store',
       signal: AbortSignal.timeout((options.timeoutSeconds ?? 30) * 1000),
     })
-    data = await response.json()
+    data = await (options.answer === 'blob' && response.ok ? response.blob() : response.json())
   } catch {
     throw new ServerUnreachableError()
   }

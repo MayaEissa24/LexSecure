@@ -2,6 +2,7 @@ import { createContext, use, useEffect, useMemo, useState, type ReactNode } from
 import * as authApi from '../api/auth'
 import type { User } from '../api/auth'
 import { setLoginExpiredHandler, setToken } from '../api/client'
+import { forgetImages } from '../api/messages'
 import { loginWarning, tokenEndsAt } from './session'
 
 /** Why the login page is shown. */
@@ -40,6 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const actions = useMemo(() => {
     function end(why: LoginReason) {
       setToken(null)
+      forgetImages()
       sessionStorage.removeItem(MARKER)
       setWarning(null)
       setReason(why)

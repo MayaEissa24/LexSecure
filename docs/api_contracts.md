@@ -185,7 +185,9 @@ most results are close to 50%. The website must not make a result look certain.
 | Test | Accuracy | Stego images caught | Normal photos called stego |
 |---|---|---|---|
 | Team test: 150 photos, with and without a message | 63% | 72% | 47% |
-| Our 39 approved photos, with and without a message | 65% | 72% | 41% |
+| Our 26 approved photos, with and without a message | 69% | 81% | 42% |
+
+Our own test is small: with 26 photos, one photo more or less changes a result by up to 4%.
 
 ### SHAP result
 
@@ -221,7 +223,9 @@ most results are close to 50%. The website must not make a result look certain.
 
 SHAP compares each image with 10 normal photos, always the same ones.
 
-- Now: the first 10 approved photos in `assets/covers`, by name. This is temporary.
+- Now: the first 10 approved photos in `assets/covers`, by name: 000, 001, 002, 003, 004,
+  009, 010, 011, 013 and 015. This is temporary. After changing the approved photos,
+  restart the server, because it reads the reference photos only at the start.
   The app can also hide messages in these photos, so SHAP can be less reliable for
   them.
 - Later: the 10 training photos from Nour. Put exactly 10 photos in a folder that is
@@ -243,6 +247,9 @@ Please tell the backend owner before changing any of these.
 
 - They are in `assets/covers/`, with the list of approved photos in
   `approved.json`. They are not on GitHub: each computer needs its own copy.
+- 26 photos are approved. On 27 December 2026, 13 photos were removed because they do not
+  suit a legal app: 005, 006, 007, 008, 012, 014, 018, 022, 027, 031, 032, 033 and 037.
+  Remove them on every computer.
 - `COVERS_SINGLE_USE=true` in `backend/.env` uses each photo only once. When none
   are left, `prepare` gives 503. The default is `false`, for testing.
 - A photo counts as used when an image is prepared with it. Regenerating frees the

@@ -55,6 +55,12 @@
   --frame-back: rgb(33 33 33 / 32%);
   --frame-line: rgb(255 255 255 / 32%);
 
+  /* Inbox */
+  --banner-back: #1a0b3f;
+  --banner-box: rgb(255 255 255 / 10%);
+  --banner-line: rgb(255 255 255 / 22%);
+  --shadow-purple: rgb(100 25 255 / 18%);
+
   /* Animation on the start page */
   --scene-back: #0b0712;
   --scene-card: #1c1628;

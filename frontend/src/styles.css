@@ -730,6 +730,387 @@ h2 {
   color: var(--color-on-dark);
 }
 
+/* Inbox */
+.inbox {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+}
+
+.inbox-open {
+  grid-template-columns: minmax(0, 1fr) minmax(420px, 0.72fr);
+}
+
+.inbox-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  padding: 24px 28px;
+  border-radius: 16px;
+  background:
+    radial-gradient(70% 180% at 100% 100%, var(--light-middle), transparent), var(--banner-back);
+  color: var(--color-on-dark);
+}
+
+.banner h1 {
+  font-size: 26px;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.banner p {
+  color: var(--color-on-dark-soft);
+}
+
+.banner dl {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+}
+
+.banner dl > div {
+  min-width: 92px;
+  padding: 10px 16px;
+  border: 1px solid var(--banner-line);
+  border-radius: 12px;
+  background: var(--banner-box);
+}
+
+.banner dt {
+  font-size: 12px;
+}
+
+.banner dd {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.inbox-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 14px;
+}
+
+.filters {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--color-neutral);
+}
+
+.filters button {
+  min-height: 32px;
+  padding: 4px 14px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.filters button:hover {
+  background: var(--color-selected);
+}
+
+.filters button[aria-pressed='true'] {
+  background: var(--color-primary);
+  color: var(--color-on-dark);
+}
+
+.refresh {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  margin-left: auto;
+}
+
+.refresh:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.inbox-tools + .notice {
+  margin-bottom: 14px;
+}
+
+.inbox-empty {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.empty-drawing {
+  width: 220px;
+  max-width: 100%;
+}
+
+.label {
+  white-space: nowrap;
+}
+
+.label-new {
+  background: var(--color-primary);
+  color: var(--color-on-dark);
+}
+
+.message-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.message-cards:empty {
+  display: none;
+}
+
+.message-card {
+  position: relative;
+  display: block;
+  height: 100%;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-card);
+  box-shadow: 0 1px 3px var(--color-shadow);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.message-card:hover,
+.message-card[aria-current] {
+  border-color: var(--color-primary);
+  background: var(--color-selected);
+}
+
+.message-card:hover {
+  box-shadow: 0 8px 24px var(--shadow-purple);
+}
+
+.message-card[aria-current] {
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+.message-card > .label {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+}
+
+.message-card-text {
+  display: grid;
+  gap: 2px;
+  padding: 12px 4px 4px;
+}
+
+.message-card-text strong {
+  overflow: hidden;
+  font-weight: 600;
+  text-align: left; /* also for Arabic names */
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.message-image {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--color-neutral);
+  color: var(--color-text-soft);
+  font-size: 13px;
+}
+
+.message-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* One word of a case number: no new line at the "-". */
+.word {
+  white-space: nowrap;
+}
+
+/* The box gets the keyboard when it opens, but only its buttons need an outline. */
+.open-message:focus {
+  outline: none;
+}
+
+/* The open message. It stays on the screen while the cards scroll. */
+.open-message {
+  position: sticky;
+  top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: calc(100vh - 116px); /* the header and the space around the cards */
+  max-height: calc(100vh - 28px);
+  overflow-y: auto;
+}
+
+.message-top {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.message-top > div {
+  min-width: 0;
+}
+
+.message-top h2 {
+  overflow-wrap: anywhere;
+}
+
+.message-top .label {
+  display: inline-block;
+  margin-top: 8px;
+}
+
+.message-close {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  background: var(--color-card);
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.message-close:hover {
+  border-color: var(--color-primary);
+  background: var(--color-selected);
+}
+
+.message-back {
+  display: none;
+}
+
+.photo {
+  position: relative;
+  width: min(100%, 380px, max(220px, 100vh - 545px));
+  margin: 0 auto;
+}
+
+.photo figcaption {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--color-dark);
+  color: var(--color-on-dark);
+  font-size: 12px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 1.4fr 1.3fr 1fr;
+  gap: 12px;
+  margin: 0;
+}
+
+.facts > div {
+  min-width: 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--color-box);
+}
+
+.facts dt {
+  color: var(--color-text-soft);
+  font-size: 12px;
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.facts dt + dd {
+  font-weight: 600;
+}
+
+.facts .word {
+  white-space: normal; /* a very long case number stays in its box */
+}
+
+@media (max-width: 1100px) {
+  .facts {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .facts > div:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.enter-key {
+  flex: none;
+  align-self: end;
+  margin-top: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .open-message {
+    animation: message-in 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .open-message.closing {
+    animation: message-out 0.16s ease-in forwards;
+  }
+}
+
+@keyframes message-in {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+
+@keyframes message-out {
+  to {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+
 /* Small screens: the links go to their own row. */
 @media (max-width: 800px) {
   .header {
@@ -760,6 +1141,69 @@ h2 {
 
   .auth-card {
     padding: 24px 20px;
+  }
+
+  /* The open message covers the page. */
+  .inbox-open {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .inbox-open .inbox-main {
+    display: none;
+  }
+
+  .open-message {
+    position: static;
+    max-height: none;
+    padding: 16px;
+  }
+
+  .message-back {
+    display: flex;
+    align-items: center;
+    align-self: start;
+    gap: 6px;
+    min-height: 44px;
+    margin: -8px 0;
+  }
+
+  .message-close {
+    display: none;
+  }
+
+  .photo {
+    width: min(100%, 380px);
+  }
+
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .enter-key {
+    align-self: stretch;
+  }
+
+  .banner {
+    padding: 20px;
+  }
+
+  .banner h1 {
+    font-size: 22px;
+  }
+
+  .banner dl,
+  .banner dl > div {
+    flex: 1;
+  }
+
+  .filters button,
+  .refresh {
+    min-height: 44px;
+  }
+
+  .message-cards {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px;
   }
 
   /* Phones zoom in when the text of a field is smaller than 16px. */

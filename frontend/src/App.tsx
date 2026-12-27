@@ -2,6 +2,7 @@ import { Navigate, Outlet, Route, Routes } from 'react-router'
 import { useAuth } from './auth/AuthContext'
 import { DarkBackground } from './components/DarkBackground'
 import { Header } from './components/Header'
+import { EnterKeyPage } from './pages/EnterKeyPage'
 import { InboxPage } from './pages/InboxPage'
 import { LoginPage } from './pages/LoginPage'
 import { NewMessagePage } from './pages/NewMessagePage'
@@ -34,7 +35,8 @@ export function App() {
           <Route path="/register" element={<RegisterPage />} />
         </Route>
         <Route element={<OnlyLoggedIn />}>
-          <Route path="/inbox" element={<InboxPage />} />
+          <Route path="/inbox/:messageId?" element={<InboxPage />} />
+          <Route path="/inbox/:messageId/key" element={<EnterKeyPage />} />
           <Route path="/new" element={<NewMessagePage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
