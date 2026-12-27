@@ -10,13 +10,18 @@ __pycache__/
 .env
 .env.*
 !.env.example
+!backend/.env.example
 *.key
 *.pem
 secrets/
 
+# Uploaded and generated images
+backend/storage/
+
 # Frontend
 node_modules/
 dist/
+*.tsbuildinfo
 
 # Model weights (large files are not committed)
 *.pth

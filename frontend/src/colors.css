@@ -1,0 +1,81 @@
+/* All colors of the website. Change them only here.
+   The logo in the browser tab has its own copy of the purple: public/logo.svg */
+:root {
+  /* Main colors */
+  --color-primary: #6419ff; /* main buttons, links, finished steps, "New" label */
+  --color-accent: #1277d9; /* current step, blue button */
+  --color-on-dark: #ffffff; /* text on primary and accent */
+
+  /* Backgrounds and borders */
+  --color-page: #f4f5f8;
+  --color-card: #ffffff;
+  --color-selected: #f0eaff; /* selected message, name label */
+  --color-box: #f3f4f6; /* small grey boxes */
+  --color-info: #f2eefb; /* light purple note boxes */
+  --color-avatar: #d4dbe5;
+  --color-border: #e2e5ec; /* cards */
+  --color-border-strong: #8a93a3; /* text fields, white buttons */
+
+  /* Text */
+  --color-text: #1b2230;
+  --color-text-soft: #5b6475; /* subtitles, field labels */
+
+  /* Labels and messages */
+  --color-neutral: #e6ebef;
+  --color-success: #16874f; /* check circles */
+  --color-success-bg: #e6f3ec;
+  --color-success-text: #1b6b3f;
+  --color-warning-bg: #fef8d8;
+  --color-warning-text: #7a4b00;
+  --color-error-bg: #feecea;
+  --color-error-border: #f3c6c2;
+  --color-error-text: #8f1d14;
+
+  /* SHAP and detector bars */
+  --color-stego: #e64950;
+  --color-cover: #3986f2;
+  --color-bar-empty: #eaeaf2;
+}
+
+/* Dark pages, header, buttons and shadows */
+:root {
+  --color-dark: #030303; /* start, login and register pages, header */
+  --color-dark-line: #212121; /* thin lines on black */
+  --color-primary-hover: #4a0bd0; /* main button under the mouse */
+  --color-primary-glow: #8348ff; /* light at the bottom of the main button */
+  --color-accent-hover: #0e62b5;
+  --color-on-dark-soft: #d5d0e5; /* small text on black */
+  --color-shadow: rgb(38 16 92 / 8%);
+  --color-shadow-dark: rgb(0 0 0 / 45%); /* white card on the dark pages */
+
+  /* Purple light on the dark pages */
+  --light-strong: #7b35ff;
+  --light-middle: #5216c4;
+  --light-frame: rgb(68 20 187 / 75%);
+  --frame-back: rgb(33 33 33 / 32%);
+  --frame-line: rgb(255 255 255 / 32%);
+
+  /* Inbox */
+  --banner-back: #1a0b3f;
+  --banner-box: rgb(255 255 255 / 10%);
+  --banner-line: rgb(255 255 255 / 22%);
+  --shadow-purple: rgb(100 25 255 / 18%);
+
+  /* Animation on the start page */
+  --scene-back: #0b0712;
+  --scene-card: #1c1628;
+  --scene-soft: #5a4d78;
+  --scene-text: #ffffff;
+  --scene-frame: #ffffff;
+  --scene-glow: #a881fe;
+  --scene-pixel-white: #ffffff;
+  --scene-pixel-purple: #a881fe;
+  --scene-pixel-blue: #1e90ff;
+  --scene-sky-top: #8f6bf0;
+  --scene-sky-middle: #b39af7;
+  --scene-sky-low: #dccfff;
+  --scene-sun: #fef8d8;
+  --scene-hill-far: #6d4bc9;
+  --scene-hill-middle: #472a96;
+  --scene-hill-near: #28155e;
+}
