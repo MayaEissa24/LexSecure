@@ -37,7 +37,7 @@ export function EncryptPage() {
   const size = payloadSize(draft.message)
   return (
     <main className="page">
-      <Steps names={SENDER_STEPS} current={3} />
+      <Steps names={SENDER_STEPS} current={2} />
       <div className="open-page open-page-encrypt">
         <div className="encrypt-left">
           <section className="card">

@@ -38,7 +38,7 @@ export function VerifyPage() {
 
   return (
     <main className="page">
-      <Steps names={SENDER_STEPS} current={4} />
+      <Steps names={SENDER_STEPS} current={3} />
       <div className="open-page open-page-result">
         <section className="card">
           <div className="result-top">

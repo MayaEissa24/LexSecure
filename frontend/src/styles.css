@@ -1157,6 +1157,12 @@ bdi[dir='ltr'] {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
 }
 
+/* One centred card, as wide as the left card of .open-page. */
+.open-page-compose {
+  grid-template-columns: min(calc((100% - 24px) * 8 / 13), calc(100% - 384px));
+  justify-content: center;
+}
+
 .open-page > .card {
   display: flex;
   flex-direction: column;
@@ -1678,6 +1684,7 @@ bdi[dir='ltr'] {
 
 @media (max-width: 1000px) {
   .open-page,
+  .open-page-compose,
   .open-page-encrypt,
   .open-page-result {
     grid-template-columns: minmax(0, 1fr);
